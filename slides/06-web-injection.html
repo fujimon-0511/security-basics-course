@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第6回 Webの脆弱性①（入力の扱い）</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.cols3 .card h3,.cols .card h3{margin-bottom:6px}
+.cols3 .card li,.cols .card li,.cols3 .card p,.cols .card p{font-size:21px;line-height:1.5;margin:3px 0}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}.k4 h3{color:#2f6fde}.k5 h3{color:#7048e8}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}.k4{border-top:6px solid #2f6fde}.k5{border-top:6px solid #7048e8}
+.tight li{font-size:21px;margin:2px 0}
+pre{font-size:20px;margin:6px 0}
+pre .c{color:#c3ccd9}
+.warn{background:#ffe8e8;border-left:6px solid #c92a2a;padding:14px 20px;border-radius:6px}
+.warn p{margin:4px 0;font-size:22px}
+.flow .box.a{background:#e7f0ff;border-color:#2f6fde}.flow .box.b{background:#e7f5ec;border-color:#2b8a3e}.flow .box.c{background:#fff4e6;border-color:#e8590c}.flow .box.r{background:#ffe8e8;border-color:#c92a2a}
+.flow .box{font-size:20px}.flow .box b{font-size:21px}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第6回</span>
+  <h1>Webの脆弱性①（入力の扱い）<br>データが「命令」にならないようにする</h1>
+  <p>SQLインジェクション／XSS／コマンドインジェクション／パストラバーサル</p>
+</section>
+
+<section class="slide">
+  <h2>最初に：練習の約束</h2>
+  <div class="warn">
+    <p>この回の攻撃の練習は、<b>自分のPCの中の練習アプリ（まなびストア）だけ</b>に行います。</p>
+    <p><b>許可のない相手のサイトやサーバーに試すと、不正アクセス禁止法などに触れるおそれがあります。</b></p>
+  </div>
+  <ul style="margin-top:18px">
+    <li>練習アプリは弱点入りです。<b>インターネットに公開しない</b>（手順どおり 127.0.0.1 だけで動きます）</li>
+    <li>入力例は「画面に目印の文字が出る」ところまで。データを壊す・外へ送る入力は扱いません</li>
+    <li>目的は<b>攻撃の腕を上げること</b>ではなく、<b>原因を知って直せる開発者になること</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>今日のゴール</h2>
+  <ul>
+    <li>4つの弱点に<b>共通する原因</b>（データが命令として扱われる）を説明できる</li>
+    <li><b>SQLインジェクション</b>と<b>XSS</b>を、弱い版で起こし、原因のコードを読み、直せる</li>
+    <li><b>直した版で</b>、同じ入力が効かず、<b>普通の使い方が壊れていない</b>ことを確かめられる</li>
+    <li>コマンドインジェクション・パストラバーサルの<b>直し方の型</b>を言える</li>
+  </ul>
+  <div class="key"><p>ハンズオンの型：<b>弱い版で見る → 原因のコードを読む → 直したコードと比べる → 直した版で確かめる</b></p></div>
+</section>
+
+<section class="slide">
+  <h2>共通の原因：データが命令として扱われる</h2>
+  <div class="cols3">
+    <div class="card k1"><h3>SQL インジェクション</h3><p>検索語が<b>SQL の一部</b>になる</p></div>
+    <div class="card k2"><h3>XSS</h3><p>入力が<b>HTML・スクリプト</b>として動く</p></div>
+    <div class="card k3"><h3>コマンドインジェクション</h3><p>入力が<b>OS のコマンド</b>として動く</p></div>
+  </div>
+  <div class="cols3" style="margin-top:16px">
+    <div class="card k4"><h3>パストラバーサル</h3><p>入力で<b>ファイルの場所</b>が変わる</p></div>
+    <div class="card k5" style="grid-column:span 2"><h3>どれも同じ形</h3><p>「データ」と「命令（SQL・HTML・コマンド・パス）」を<b>文字列でつなげた</b>ところで、データの中の特別な記号が命令として解釈される</p></div>
+  </div>
+  <div class="key"><p>インジェクション（injection）＝<b>注入</b>。入力に混ぜた命令が、相手の処理に入り込むこと。</p></div>
+</section>
+
+<section class="slide">
+  <h2>対策の基本は4つ</h2>
+  <table style="font-size:22px">
+    <tr><th style="width:30%">基本</th><th>内容</th></tr>
+    <tr><td><b>① 命令とデータを分ける</b></td><td>プレースホルダ、引数を分けて渡す（文字列をつなげない）。<b>いちばん確実</b></td></tr>
+    <tr><td><b>② 出力先に合わせてエスケープ</b></td><td>HTML なら HTML 用に。出力先ごとに方法が違う</td></tr>
+    <tr><td><b>③ 許可リストで確かめる</b></td><td>「使ってよいもの」を決め、それ以外は拒否。<b>補助</b>の層</td></tr>
+    <tr><td><b>④ 最小権限</b></td><td>破られたときの被害を小さくする（第5回）</td></tr>
+  </table>
+  <p class="note" style="margin-top:12px">エスケープ＝特別な意味を持つ記号を、ただの文字として扱う形に直すこと。「危険な文字を消す」やり方は、すり抜けられやすいので頼らない。</p>
+</section>
+
+<section class="slide">
+  <h2>OWASP Top 10 での位置づけ</h2>
+  <ul>
+    <li>最新版は <b>OWASP Top 10:2025</b>（確認日：2026-12-29）</li>
+    <li><b>A05:2025 Injection</b>：2021 版の 3 位から <b>5 位</b>。<b>SQL（CWE-89）・XSS（CWE-79）・OS コマンド（CWE-78）</b>を含む（CWE＝弱点の種類につけた番号）</li>
+    <li>パストラバーサル（CWE-22）は <b>A01 Broken Access Control</b> に分類される</li>
+  </ul>
+  <div class="key"><p>「順位が下がった＝安全になった」ではありません。<b>いまも基本中の基本</b>です。IPA「安全なウェブサイトの作り方」（改訂第7版）も、この4つをすべて扱っています。</p></div>
+</section>
+
+<section class="slide">
+  <h2>SQLインジェクション：データが命令になる</h2>
+<pre><span class="c"># 弱い版：入力 q を SQL の文字列に埋め込む（f文字列）</span>
+db.execute(f"SELECT * FROM products WHERE name LIKE '%<span class="r">{q}</span>%'")</pre>
+  <table style="font-size:20px">
+    <tr><th style="width:24%">入力</th><th style="width:42%">組み立て後の SQL（<span style="color:#c92a2a">赤</span>＝入力）</th><th>起きたこと</th></tr>
+    <tr><td><code>ノート</code></td><td><code>… LIKE '%<span style="color:#c92a2a">ノート</span>%'</code></td><td>全部が<b>データ</b>。意図どおり</td></tr>
+    <tr><td><code>'</code></td><td><code>… LIKE '%<span style="color:#c92a2a">'</span>%'</code></td><td>文字列が途中で閉じ、<b>文法エラー（500）</b></td></tr>
+    <tr><td><code>zzz' OR 1=1--</code></td><td><code>… LIKE '%<span style="color:#c92a2a">zzz' OR 1=1--</span>%'</code></td><td><code>zzz</code> まで＝データ。<b><code>OR 1=1</code> から＝命令</b>。<code>--</code> 以降は注釈で無視。<b>全件</b></td></tr>
+  </table>
+  <p class="note" style="margin-top:8px">LIKE＝「含む」検索、<code>%</code>＝なんでも、<code>--</code>＝以降を注釈にする記号。</p>
+</section>
+
+<section class="slide">
+  <h2>SQLインジェクション：直し方（プレースホルダ）</h2>
+<pre><span class="c"># 直した版：SQL の形は先に固定。値は別に渡す</span>
+db.execute("SELECT * FROM products WHERE name LIKE <span class="g">?</span>", (<span class="g">f"%{q}%"</span>,))</pre>
+  <table style="font-size:20px">
+    <tr><th style="width:24%">入力</th><th style="width:30%">SQL 文（固定）</th><th>値（データ）と結果</th></tr>
+    <tr><td><code>ノート</code></td><td><code>… LIKE ?</code></td><td><code>%ノート%</code> → 1件（普通に動く）</td></tr>
+    <tr><td><code>'</code></td><td><code>… LIKE ?</code></td><td><code>%'%</code> → エラーなし・0件</td></tr>
+    <tr><td><code>zzz' OR 1=1--</code></td><td><code>… LIKE ?</code></td><td><code>%zzz' OR 1=1--%</code> → <b>ただの文字</b>。0件</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:8px">
+    <li>プレースホルダにできない部分（表名・並び順）は<b>許可リスト</b>から選ばせる。補助：<b>最小権限</b>、エラー詳細を画面に出さない</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>XSS（クロスサイト・スクリプティング）</h2>
+  <div class="cols">
+    <div class="card k2"><h3>反射型</h3><ul>
+      <li>URL の入力（検索語など）が、<b>そのまま画面に</b>戻ってくる</li>
+      <li>例：<code>/search?q=…</code> → 結果の見出し</li>
+      <li>細工した URL を<b>踏んだ人</b>だけが影響を受ける</li></ul></div>
+    <div class="card k1"><h3>保存型</h3><ul>
+      <li>入力が<b>DB に保存</b>され、あとで<b>みんなに</b>表示される</li>
+      <li>例：レビュー欄に投稿 → 商品ページ</li>
+      <li>見た人は何もしなくても影響を受ける</li></ul></div>
+  </div>
+  <div class="key"><p>入力の中の <code>&lt;script&gt;</code> が<b>HTML の命令</b>として読まれ、見た人のブラウザで<b>スクリプトが動く</b>。練習では<b>画面の文字が変わる</b>ことだけ確認します。</p></div>
+</section>
+
+<section class="slide">
+  <h2>XSS：直し方は「出力のとき」</h2>
+<pre><span class="c">&lt;!-- 反射型：app.py --&gt;</span>
+弱い版  shown = <span class="r">Markup(q)</span>          <span class="c"># 「安全な HTML だ」と宣言
+</span>直した版 shown = <span class="g">q</span>                <span class="c"># 自動エスケープに任せる</span>
+<span class="c">&lt;!-- 保存型：テンプレート --&gt;</span>
+弱い版  {{ r.body<span class="r">|safe</span> }}   直した版  {{ r.body }}</pre>
+  <ul class="tight">
+    <li><code>&lt;</code> → <code>&amp;lt;</code> のように直され、<b>文字としてそのまま表示</b>される（タグとして動かない）</li>
+    <li><code>|safe</code>・<code>Markup</code>・<code>innerHTML</code> など「<b>自動をやめる</b>」書き方は、レビューで目立たせる</li>
+    <li>データは<b>そのまま保存し、表示するときに直す</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>自動エスケープだけでは守れない場所</h2>
+  <p>守れるのは、HTML の<b>本文</b>と<b>引用符で囲んだ属性の値</b>まで。次の場所には<b>利用者の入力を入れない</b>か、<b>入れるなら別の対策</b>が要る。</p>
+  <table style="font-size:21px">
+    <tr><th style="width:42%">場所</th><th>対策</th></tr>
+    <tr><td><code>href</code>・<code>src</code> に入力の URL</td><td><b>許可リスト</b>で確かめる（<code>http</code>・<code>https</code> だけ）</td></tr>
+    <tr><td>引用符のない属性</td><td>属性は<b>必ず引用符で囲む</b></td></tr>
+    <tr><td><code>&lt;script&gt;</code> や <code>onclick</code> の中に値を埋める</td><td><b>埋め込まない</b>。データは別の形（<code>data-</code> 属性、JSON）で渡す</td></tr>
+    <tr><td>テンプレートの文字列に入力をつなげる</td><td>入力は<b>変数として渡す</b>。文字列につなげない</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>CSP は「補助の層」</h2>
+<pre>Content-Security-Policy: default-src 'self'</pre>
+  <ul>
+    <li>「<b>自分のサイトのスクリプトだけ</b>動かす」とブラウザに伝える。<b>入り込んだスクリプト</b>の実行を止める</li>
+    <li>ただし、設定ミスや例外で効かないことがある（練習の設定は<b>例として最小の形</b>）。<b>主役はエスケープ</b>、CSP は<b>多層防御</b>の1枚（第1回）</li>
+    <li>練習では、エスケープなし＋CSP だけの状態でも<b>スクリプトが動かない</b>ことを見ます（余裕があれば）</li>
+  </ul>
+  <div class="key"><p>CSP だけに頼って、エスケープを省かない。</p></div>
+</section>
+
+<section class="slide">
+  <h2>コマンドインジェクション</h2>
+<pre><span class="c"># 弱い版：文字列をシェルに渡す</span>
+os.popen(f"grep -c <span class="r">{word}</span> catalog.txt")
+<span class="c"># 直した版：①許可リスト ②シェルを通さず引数を分ける</span>
+<span class="g">re.fullmatch(r"[0-9A-Za-zぁ-んァ-ヶー一-龠]{1,20}", word)</span>
+subprocess.run(["grep", "-c", <span class="g">"--"</span>, word, "catalog.txt"])</pre>
+  <ul class="tight">
+    <li><code>;</code> はシェルで「<b>次の命令</b>」の区切り。<code>ペン; echo 目印</code> が入ると、<b>2つ目の命令</b>が動く</li>
+    <li><code>--</code>＝「ここから後ろは<b>オプションではなく</b>ただの引数」の印</li>
+    <li>基本は<b>OS のコマンドを呼ばない</b>。呼ぶなら<b>シェルを通さず、引数を配列で</b>渡す</li>
+    <li>練習では、外へ出られない<b>別コンテナ</b>で動かし、<b>目印の表示だけ</b>にしてある</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>パストラバーサル</h2>
+<pre><span class="c"># 弱い版：入力をそのままパスにつなげる</span>
+open(os.path.join("/app/docs", <span class="r">name</span>))   <span class="c"># name = ../notes/…</span>
+<span class="c"># 直した版：最終的な場所を求めて、決めたフォルダの中か確かめる</span>
+target = realpath(join(base, name))
+<span class="g">if commonpath([base, target]) != base: 404</span></pre>
+  <ul class="tight">
+    <li><b>realpath</b>：<code>../</code> やリンク（ショートカット）の<b>行き先を解いた</b>最終の場所を返す</li>
+    <li><b>commonpath</b>：フォルダの<b>階層ごと</b>に比べる。<code>startswith</code> だと <code>docs2</code> のような<b>似た名前</b>も通ってしまう</li>
+    <li><code>../</code> を<b>取り除く</b>だけの対策は、すり抜けられやすい。可能なら<b>一覧から選ばせる</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>ハンズオンの進め方と安全</h2>
+  <div class="flow">
+    <div class="box a"><b>① 弱い版</b>起きることを見る</div><span class="arr">→</span>
+    <div class="box c"><b>② コードを読む</b>原因はどこか</div><span class="arr">→</span>
+    <div class="box b"><b>③ 直す</b>直したコードと比べる</div><span class="arr">→</span>
+    <div class="box r"><b>④ 確かめる</b>効かない＋普通に動く</div>
+  </div>
+  <ul class="tight">
+    <li>必須：<b>SQLインジェクションと XSS</b>（約76分）。余裕があれば：UNION・コマンドインジェクション・パストラバーサル・CSP（＋約36分）</li>
+    <li>毎回 <code>reset</code> してから始める（<code>FIXES</code> では保存したデータは消えない）</li>
+    <li>入力は<b>画面に目印が出るだけ</b>。終わったら必ず <code>stop</code></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>まとめ：今日の持ち帰り</h2>
+  <ul>
+    <li>原因は共通：<b>データが命令として扱われる</b>（文字列をつなげたとき）</li>
+    <li><b>SQL</b>＝プレースホルダ ／ <b>XSS</b>＝出力時の自動エスケープ（CSP は補助）</li>
+    <li><b>コマンド</b>＝シェルを使わず引数を分ける ／ <b>パス</b>＝決めたフォルダの中か確かめる</li>
+    <li>許可リストと最小権限は、<b>どの弱点にも効く補助</b>の層</li>
+    <li>直したら、<b>攻撃が効かない</b>ことと<b>普通の使い方が動く</b>ことの両方を確かめる</li>
+  </ul>
+  <div class="key"><p>次回（第7回）：CSRF・認可の不備・セッション管理など。今日の手順書は<b>必須だけで約76分</b>です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>出典（確認日：2026-12-29）</h2>
+  <table style="font-size:20px">
+    <tr><th style="width:38%">資料</th><th>この回で使った所（Cheat Sheet は OWASP のもの）</th></tr>
+    <tr><td>OWASP Top 10:2025（A05・A01）</td><td>A05 Injection＝5位、CWE-89・79・78。CWE-22 は A01</td></tr>
+    <tr><td>IPA「安全なウェブサイトの作り方」改訂第7版</td><td>SQL・OSコマンド・パス名・XSS ほか11種類</td></tr>
+    <tr><td>Cheat Sheet：SQL Injection Prevention</td><td>プレースホルダ、許可リスト、最小権限</td></tr>
+    <tr><td>Cheat Sheet：XSS Prevention</td><td>出力のエンコード、自動エスケープ、CSP は多層防御</td></tr>
+    <tr><td>Cheat Sheet：OS Command Injection</td><td>コマンドを避ける、シェルを通さない、許可リスト</td></tr>
+    <tr><td>Cheat Sheet：Path Traversal</td><td>最終パスの確認、許可リスト</td></tr>
+  </table>
+  <p class="note">パストラバーサル（CWE-22）は Top 10:2025 の A01 に分類。ページに版・日付が出ないものは、確認日で記録。</p>
+</section>
+
+</div>
+<script src="assets/deck.js"></script>
+</body></html>

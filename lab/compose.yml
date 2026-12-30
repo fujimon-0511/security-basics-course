@@ -1,0 +1,203 @@
+name: seclab
+services:
+  web:
+    build: ./app
+    image: seclab-app
+    container_name: seclab-web
+    init: true   # 停止の合図（SIGTERM）を正しく受け取るため
+    # 公開は自分のPC（127.0.0.1）だけ。8870 番台を使う
+    ports:
+      - "127.0.0.1:8871:5000"
+    environment:
+      # 直した版を試すときは、カンマ区切りで名前を並べる（例: FIXES=sqli,xss）。第1回は空のまま
+      FIXES: "${FIXES:-}"
+      SECRET_KEY: "dummy-secret-for-lab-only"
+    volumes:
+      - seclab-data:/data   # 名前付きボリューム（PC のフォルダは共有しない）
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [default, labinternal]   # 第6回：内部専用ネットワークにもつなぎ、tools を呼ぶ
+    restart: "no"
+  # 第3回：同じアプリを HTTPS（自己署名証明書）で動かす。証明書と秘密鍵は起動のたびに作り、コンテナのメモリ上にしか置かない
+  tls:
+    image: seclab-app
+    container_name: seclab-tls
+    init: true
+    depends_on: [web]
+    command: ["python", "app.py"]
+    ports:
+      - "127.0.0.1:8872:5443"
+    environment:
+      TLS: "1"
+      SKIP_INIT: "1"
+      FIXES: "${FIXES:-}"
+      SECRET_KEY: "dummy-secret-for-lab-only"
+    volumes:
+      - seclab-data:/data
+    tmpfs:
+      - /tmp:uid=10001,mode=700
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [default, labinternal]   # 第6回：内部専用ネットワークにもつなぎ、tools を呼ぶ
+    restart: "no"
+  # 第6回：コマンドインジェクションを練習する部分。外のネットワークへ出られない内部専用ネットワークだけにつなぐ
+  tools:
+    image: seclab-app
+    container_name: seclab-tools
+    init: true
+    depends_on: [web]
+    command: ["python", "tools.py"]
+    # ports なし：PC からは直接つながない（web 経由だけ）
+    environment:
+      FIXES: "${FIXES:-}"
+      PYTHONDONTWRITEBYTECODE: "1"
+    read_only: true
+    tmpfs:
+      - /tmp:uid=10001,mode=700
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [labinternal]
+    restart: "no"
+  # 第7回：SSRF の練習相手。どちらも公開ポートなし・外へ出られない内部専用ネットワークだけ・一般ユーザー・読み取り専用
+  partner:
+    image: seclab-app
+    container_name: seclab-partner
+    init: true
+    depends_on: [web]
+    command: ["python", "svc.py"]
+    environment: {NAME: partner, PORT: "5003", PYTHONDONTWRITEBYTECODE: "1"}
+    read_only: true
+    tmpfs: ["/tmp:uid=10001,mode=700"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [labinternal]
+    restart: "no"
+  internal:
+    image: seclab-app
+    container_name: seclab-internal
+    init: true
+    depends_on: [web]
+    command: ["python", "svc.py"]
+    environment: {NAME: internal, PORT: "5004", PYTHONDONTWRITEBYTECODE: "1"}
+    read_only: true
+    tmpfs: ["/tmp:uid=10001,mode=700"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [labinternal]
+    restart: "no"
+  # 第7回：CSRF の「別のサイト」。127.0.0.1 の 8873 だけに公開（PC のフォルダは共有しない）
+  evil:
+    image: seclab-app
+    container_name: seclab-evil
+    init: true
+    depends_on: [web]
+    command: ["python", "evil.py"]
+    ports:
+      - "127.0.0.1:8873:5000"
+    environment: {PYTHONDONTWRITEBYTECODE: "1"}
+    read_only: true
+    tmpfs: ["/tmp:uid=10001,mode=700"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+  # 第8回：点検の道具だけの入れ物。profile を付けたときだけ使う（通常の start / reset では作られない）。
+  # 公開ポートなし・PC のフォルダは共有しない・読み取り専用・一般ユーザー。secdev はネットワークなし
+  secdev:
+    profiles: ["secdev"]
+    build:
+      context: .
+      dockerfile: secdev/Dockerfile
+    image: seclab-secdev
+    network_mode: none
+    read_only: true
+    tmpfs: ["/tmp:uid=10002,mode=700"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+  # 部品の点検（pip-audit）だけは、脆弱性の情報を調べにインターネットへ出る。送るのは部品の名前と版だけ
+  secdev-net:
+    profiles: ["secdev"]
+    image: seclab-secdev
+    read_only: true
+    tmpfs: ["/tmp:uid=10002,mode=700"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+  # 第9回：練習用の「サーバー」。profile を付けたときだけ使う（通常の start / reset では作られない）。
+  # ネットワークなし（network_mode: none）・公開ポートなし・PC のフォルダは共有しない・読み取り専用・一般ユーザー・特権なし。
+  # 弱い設定の練習データと sshd（コンテナの中の 127.0.0.1:2222）は、メモリ上の /work に作る
+  srv:
+    profiles: ["srv"]
+    build:
+      context: .
+      dockerfile: srv/Dockerfile
+    image: seclab-srv
+    container_name: seclab-srv
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:uid=10003,mode=700
+      - /work:uid=10003,mode=700,size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+  # 第10回：ログと監視の練習用の入れ物。profile を付けたときだけ使う（通常の start / reset では作られない）。
+  # ネットワークなし・公開ポートなし・PC のフォルダは共有しない・読み取り専用・一般ユーザー・特権なし。通知は画面とメモリ上のファイルに出すだけ
+  mon:
+    profiles: ["mon"]
+    build:
+      context: .
+      dockerfile: monsrv/Dockerfile
+    image: seclab-mon
+    container_name: seclab-mon
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:uid=10004,mode=700
+      - /work:uid=10004,mode=700,size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+  # 第11回：パッチ適用の練習用の入れ物。profile を付けたときだけ使う（通常の start / reset では作られない）。
+  # ネットワークなし・公開ポートなし・PC のフォルダは共有しない・読み取り専用・一般ユーザー・特権なし。中の「古い版／新しい版」は自作の無害な小さなプログラム
+  pat:
+    profiles: ["pat"]
+    build:
+      context: .
+      dockerfile: patsrv/Dockerfile
+    image: seclab-pat
+    container_name: seclab-pat
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:uid=10005,mode=700
+      - /work:uid=10005,mode=700,size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+  # 第12回：事故対応の総合演習用の入れ物。profile を付けたときだけ使う（通常の start / reset では作られない）。
+  # ネットワークなし・公開ポートなし・PC のフォルダは共有しない・読み取り専用・一般ユーザー・特権なし。ログは講座が書いた架空のもの
+  inc:
+    profiles: ["inc"]
+    build:
+      context: .
+      dockerfile: incsrv/Dockerfile
+    image: seclab-inc
+    container_name: seclab-inc
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp:uid=10006,mode=700
+      - /work:uid=10006,mode=700,size=16m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+networks:
+  labinternal:
+    internal: true   # 外部（インターネット）へ出られない
+volumes:
+  seclab-data:

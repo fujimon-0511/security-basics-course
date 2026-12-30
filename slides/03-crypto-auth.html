@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第3回 暗号・認証・セッション</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.mini{font-size:21px!important;line-height:1.5!important}
+.cols3 .card h3{margin-bottom:6px}
+.cols3 .card li,.cols .card li{font-size:21px;line-height:1.5}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}.k4 h3{color:#2f6fde}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}.k4{border-top:6px solid #2f6fde}
+.tight li{font-size:21px;margin:2px 0}
+.stack .s1{background:#c92a2a}.stack .s2{background:#e8590c}.stack .s3{background:#b08900}.stack .s4{background:#2b8a3e}
+.stack div{font-size:21px}
+.flow .box.a{background:#e7f0ff;border-color:#2f6fde}.flow .box.b{background:#e7f5ec;border-color:#2b8a3e}.flow .box.c{background:#fff4e6;border-color:#e8590c}.flow .box.d{background:#f3ecff;border-color:#7048e8}
+.flow .box{font-size:20px}.flow .box b{font-size:21px}
+.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:19px}
+td.y{color:#2b8a3e;font-weight:bold}td.n{color:#c92a2a;font-weight:bold}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第3回</span>
+  <h1>暗号・認証・セッション<br>「守る仕組み」の基礎を知る</h1>
+  <p>ハッシュ／鍵／電子署名と証明書／HTTPS／パスワード保存／MFA・パスキー／認証と認可／Cookie</p>
+</section>
+
+<section class="slide">
+  <h2>今日のゴール</h2>
+  <ul>
+    <li><b>エンコード・ハッシュ・暗号化</b>の違いを、「元に戻せるか・鍵が要るか」で説明できる</li>
+    <li><b>共通鍵と公開鍵</b>、<b>電子署名</b>と<b>証明書</b>が何をするか言える</li>
+    <li><b>HTTPS が守るもの・守らないもの</b>を分けて言える</li>
+    <li>パスワードを<b>どう保存するか</b>（塩・遅いハッシュ）と、速い SHA-256 が向かない理由がわかる</li>
+    <li><b>認証と認可</b>の違い、<b>Cookie の属性</b>の意味がわかる</li>
+  </ul>
+  <div class="key"><p>ハンズオンでは、自分の練習アプリで「通信が丸見え／暗号化される」「ハッシュが速い／遅い」を<b>数字と画面で</b>確かめます。</p></div>
+</section>
+
+<section class="slide">
+  <h2>似ているけれど別物：エンコード・ハッシュ・暗号化</h2>
+  <table>
+    <tr><th style="width:20%"></th><th style="width:24%">元に戻せる？</th><th style="width:20%">鍵</th><th>目的と例</th></tr>
+    <tr><td><b>エンコード</b></td><td class="n">誰でも戻せる</td><td>なし</td><td>表し方を変えるだけ<br>（Base64 など）</td></tr>
+    <tr><td><b>ハッシュ</b></td><td class="n">戻せない（一方向）</td><td>なし</td><td>指紋づくり。改ざん検知（SHA-256）。<br>パスワード保存は<b>専用の遅いハッシュ</b>（あとで）</td></tr>
+    <tr><td><b>暗号化</b></td><td class="y">鍵があれば戻せる</td><td>あり</td><td>他人に読ませない（AES、TLS の中身）</td></tr>
+  </table>
+  <div class="key"><p>よくある間違い：<b>Base64 は暗号ではありません</b>。見た目が読めなくても、誰でも元に戻せます。</p></div>
+</section>
+
+<section class="slide">
+  <h2>ハッシュ：データの「指紋」を作る</h2>
+  <div class="flow">
+    <div class="box a"><b>入力</b>どんな長さでも</div><span class="arr">→</span>
+    <div class="box b"><b>ハッシュ関数</b>SHA-256 など</div><span class="arr">→</span>
+    <div class="box c"><b>出力</b>決まった長さ（256 ビット）</div>
+  </div>
+  <ul>
+    <li><b>同じ入力 → いつも同じ出力</b>。1文字変えると、出力は<b>まったく別物</b>になる</li>
+    <li>出力から入力を<b>逆算する方法はない</b>（一方向）。ただし<b>短く推測しやすい入力</b>は、片っ端から試せば当てられる（あとで）</li>
+    <li>使い道：ファイルの改ざん検知、電子署名の内部、専用方式（Argon2id など）の部品</li>
+    <li>MD5・SHA-1 は<b>弱点が見つかり</b>、新しい用途には使わない</li>
+  </ul>
+  <div class="key"><p>「同じ入力は同じ値」という性質が、パスワード保存では<b>弱点にもなる</b>。だから保存には<b>専用の方式</b>を使う（あとで）。</p></div>
+</section>
+
+<section class="slide">
+  <h2>共通鍵と公開鍵</h2>
+  <div class="cols">
+    <div class="card k4"><h3>共通鍵暗号（AES など）</h3><ul>
+      <li><b>同じ鍵</b>で閉じて、同じ鍵で開く</li>
+      <li>とても<b>速い</b>。大きなデータ向き</li>
+      <li>弱点：鍵を<b>どう安全に相手へ渡すか</b></li></ul>
+      <p class="mini">たとえ：<b>同じ合鍵</b>を、二人だけが持つ</p></div>
+    <div class="card k3"><h3>公開鍵暗号（RSA・楕円曲線など）</h3><ul>
+      <li><b>公開鍵</b>（配ってよい）と<b>秘密鍵</b>（自分だけ）のペア</li>
+      <li>公開鍵で閉じたものは、<b>秘密鍵でしか開けない</b></li>
+      <li>遅いので、<b>鍵の受け渡し</b>に使う（署名は次のページ）</li></ul>
+      <p class="mini">たとえ：<b>南京錠（公開鍵）を配る</b>。閉めるのは誰でもできるが、開けられるのは<b>鍵を持つ自分だけ</b>。※このたとえは暗号化だけ。署名は別の操作</p></div>
+  </div>
+  <div class="key"><p>実際の通信（HTTPS）は<b>両方を組み合わせます</b>：公開鍵の仕組みで鍵を安全に決め、中身は速い共通鍵で暗号化。</p></div>
+</section>
+
+<section class="slide">
+  <h2>電子署名：誰が作り、変更されていないか</h2>
+  <div class="flow">
+    <div class="box a"><b>送る側</b><br>データ ＋ <b>署名</b><br>（秘密鍵で作る）</div><span class="arr">→送る→</span>
+    <div class="box b"><b>受け取る側</b><br><b>公開鍵</b>で署名を<br>検証する</div>
+  </div>
+  <ul>
+    <li>署名は暗号化の逆ではなく<b>別の操作</b>。<b>データは隠れない</b>（誰でも読める）</li>
+    <li>検証に成功 ＝ <b>この公開鍵とペアの秘密鍵の持ち主が署名し</b>、データは<b>1文字も変わっていない</b></li>
+    <li>その公開鍵が<b>誰のものか</b>を示すのが、次の<b>証明書</b>。内部ではハッシュも使われる</li>
+  </ul>
+  <div class="key"><p>たとえ：<b>印鑑</b>。押せるのは持ち主だけ、確かめるのは誰でもできる。1文字でも書き換えると、押印との照合が合わなくなる。</p></div>
+</section>
+
+<section class="slide">
+  <h2>証明書：「この公開鍵は、この名前の持ち主のもの」</h2>
+  <div class="flow">
+    <div class="box d"><b>ルート認証局</b><br>OS・ブラウザが<br>あらかじめ信頼</div><span class="arr">→署名→</span>
+    <div class="box c"><b>中間認証局</b><br>ルートの代理の<br>発行窓口</div><span class="arr">→署名→</span>
+    <div class="box b"><b>サーバー証明書</b><br>名前＋公開鍵＋期限</div>
+  </div>
+  <ul>
+    <li>ブラウザは、<b>① 名前がアドレスと合う ② 期限内 ③ 信頼できる認証局につながる</b>を確かめる</li>
+    <li>サーバーは、証明書の持ち主だと示すため、<b>秘密鍵での署名</b>も見せる（証明書だけならコピーできる）</li>
+    <li>どれかが崩れると<b>警告</b>が出る。<b>自己署名</b>（自分で自分に署名）は③を満たさない</li>
+  </ul>
+  <div class="key"><p>練習アプリの HTTPS は<b>自己署名</b>です。警告が出るのは正しい動き。<b>証明書をPCに登録しない</b>で使います。</p></div>
+</section>
+
+<section class="slide">
+  <h2>TLS（HTTPS）の流れ</h2>
+  <div class="flow">
+    <div class="box a"><b>① あいさつ</b>使える方式を<br>伝え合う</div><span class="arr">→</span>
+    <div class="box c"><b>② 証明書</b>サーバーが<br>証明書を見せる</div><span class="arr">→</span>
+    <div class="box d"><b>③ 鍵の合意</b>通信用の共通鍵を<br>二人だけで作る</div><span class="arr">→</span>
+    <div class="box b"><b>④ 暗号化通信</b>HTTP の中身を<br>暗号化して送る</div>
+  </div>
+  <ul>
+    <li><b>HTTPS ＝ HTTP を TLS で包んだもの</b>。TLS 1.3 では鍵の合意が少ない往復で終わる</li>
+    <li>③の鍵は<b>通信で送らず</b>、双方が計算で同じものを作る。盗み見しても作れない</li>
+    <li>最初の「あいさつ」は<b>暗号化されない</b>ので、<b>接続先の名前</b>は多くの場合、途中の人に見える</li>
+    <li>TLS 1.2 以上を使い、古い SSL・TLS 1.0/1.1 は<b>使わない</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>HTTPS が守るもの・守らないもの</h2>
+  <div class="cols">
+    <div class="card k3"><h3>守る（通信の途中）</h3><ul>
+      <li><b>盗み見</b>（機密性）：パスワードや Cookie が読まれない</li>
+      <li><b>書き換え</b>（完全性）：途中で内容を変えられない</li>
+      <li><b>なりすまし</b>：証明書で、相手が名前の持ち主だと確かめる</li></ul></div>
+    <div class="card k1"><h3>守らない</h3><ul>
+      <li><b>偽サイト</b>：悪い人も正規の証明書で HTTPS にできる</li>
+      <li><b>アプリの弱点</b>（SQL インジェクションなど）</li>
+      <li><b>端末のウイルス</b>、サーバー内の<b>漏えい</b></li>
+      <li>接続先の名前や通信量（見えることがある）</li></ul></div>
+  </div>
+  <div class="key"><p>🔒マークは「<b>通信が暗号化されている</b>」だけの意味。<b>サイトが安全・本物</b>という意味ではありません。</p></div>
+</section>
+
+<section class="slide">
+  <h2>暗号は「自作せず、公式の推奨に従う」</h2>
+  <ul>
+    <li>暗号方式を<b>自分で考えない</b>。<b>定評のある方式とライブラリ</b>を、推奨の設定で使う</li>
+    <li>日本の拠り所：<b>CRYPTREC 暗号リスト</b>（政府が推奨する暗号を選ぶ取り組み）。AES、SHA-256 など。SHA-1 は<b>運用監視</b>（いずれ外す予定の扱い）</li>
+    <li>HTTPS の設定：<b>IPA／CRYPTREC「TLS 暗号設定ガイドライン」</b>（「推奨セキュリティ型」：TLS 1.2 以上、1.3 は実装されていれば有効に）</li>
+    <li>方式は<b>古くなる</b>。リストの改定を定期的に確認する（今日の推奨は、次の年には変わりうる）</li>
+    <li>鍵は<b>コードやリポジトリに書かない</b>（第8回）</li>
+  </ul>
+  <div class="key"><p>版と確認日は最後のスライドに載せます。数字は<b>必ず最新の公式資料で確かめて</b>から使いましょう。</p></div>
+</section>
+
+<section class="slide">
+  <h2>パスワードの保存：やってはいけない順</h2>
+  <div class="stack">
+    <div class="s1"><b>✕ 平文</b>：漏れたら即、全員のパスワードが読まれる</div>
+    <div class="s1"><b>✕ 暗号化して保存</b>：鍵も一緒に盗まれたら全員分が戻る。そもそも<b>戻す必要がない</b></div>
+    <div class="s2"><b>△ 塩なしの SHA-256</b>：同じパスワードは同じ値。一覧が見破られやすく、計算も速すぎる（この練習アプリの初期状態）</div>
+    <div class="s3"><b>△ 塩つきの SHA-256</b>：同じ値にはならないが、まだ速すぎる</div>
+    <div class="s4"><b>○ 塩つき＋遅いハッシュ</b>：Argon2id・scrypt・bcrypt など（専用の方式）</div>
+  </div>
+  <p class="note">塩（salt）：パスワードごとに混ぜる、ランダムな追加データ。ライブラリが自動で付けてくれる。</p>
+</section>
+
+<section class="slide">
+  <h2>なぜ「速いハッシュ」は向かないのか</h2>
+  <ul>
+    <li>SHA-256 は<b>大量のデータを速く</b>処理するための設計。1回が<b>マイクロ秒</b>の世界</li>
+    <li>DB が漏れると、攻撃者は<b>自分の機械で、好きなだけ</b>速く試せる。速いほど不利</li>
+    <li>パスワード用の方式は、メモリを多く使い何度も繰り返す設定で<b>わざと遅く</b>する。ログイン1回（数十ミリ秒）は気にならず、<b>大量に試す側</b>には大きな負担</li>
+    <li><b>塩</b>があると、同じパスワードでも値が変わり、<b>一括の照合ができない</b></li>
+  </ul>
+  <table>
+    <tr><th style="width:26%">方式</th><th>OWASP の目安（最小構成）</th></tr>
+    <tr><td><b>Argon2id</b></td><td>メモリ 19 MiB、反復 2 回、並列 1</td></tr>
+    <tr><td>scrypt</td><td>N=2<sup>17</sup>（128 MiB）、r=8、p=1</td></tr>
+    <tr><td>bcrypt（古い環境向け）</td><td>作業係数 10 以上（入力は 72 バイトまで）</td></tr>
+  </table>
+  <p class="note">OWASP Password Storage Cheat Sheet（確認日 2026-12-29）。メモリと反復の組み合わせは複数ある。<b>年とともに上がる</b>ので最新を確認。</p>
+</section>
+
+<section class="slide">
+  <h2>パスワードの決め方・扱い方（NIST の考え方）</h2>
+  <div class="cols">
+    <div class="card k3"><h3>求めること</h3><ul>
+      <li><b>長さ</b>を重視：パスワードだけで認証するなら 15 文字以上（MFA の一部なら 8 文字以上）</li>
+      <li><b>少なくとも 64 文字まで</b>受け付ける。貼り付け・管理ツールもOK</li>
+      <li>漏れた／よくあるパスワードの<b>ブロックリスト</b>と照合</li></ul></div>
+    <div class="card k1"><h3>求めないこと</h3><ul>
+      <li>「大文字・数字・記号を必ず混ぜる」などの<b>組み合わせ規則</b></li>
+      <li><b>定期的な変更</b>の強制（漏れた疑いがあるときだけ変更させる）</li>
+      <li>「秘密の質問」</li></ul></div>
+  </div>
+  <p class="note">出典：NIST SP 800-63B-4（2025年版、米国政府向けの基準で広く参考にされる。確認日 2026-12-29）。ほかに、<b>失敗回数の制限</b>も求められている。</p>
+</section>
+
+<section class="slide">
+  <h2>MFA：パスワード＋もう1つで確かめる</h2>
+  <table>
+    <tr><th style="width:22%">要素</th><th style="width:34%">例</th><th>気をつけること</th></tr>
+    <tr><td><b>知っているもの</b></td><td>パスワード、PIN</td><td>だまされて教えてしまう、漏れる</td></tr>
+    <tr><td><b>持っているもの</b></td><td>スマホのアプリ、セキュリティキー</td><td>紛失に備えて予備の手段を用意</td></tr>
+    <tr><td><b>自分の体</b></td><td>指紋、顔</td><td>端末の中で使うのが基本</td></tr>
+  </table>
+  <ul class="tight">
+    <li>2つ以上の<b>別の種類</b>を組み合わせる（パスワード2つは MFA ではない）</li>
+    <li>強さの目安：<b>SMS の確認コード</b> ＜ <b>認証アプリ</b> ＜ <b>パスキー・セキュリティキー</b>（一般的な評価）</li>
+  </ul>
+  <div class="key"><p>確認コードを<b>偽サイトに入力させられる</b>手口もある。コードを打つ方式は、完全な防御ではありません。</p></div>
+</section>
+
+<section class="slide">
+  <h2>パスキー：パスワードをなくす方向</h2>
+  <div class="cols">
+    <div class="card k4"><h3>しくみ</h3><ul>
+      <li>端末（または同期されるパスワード管理）に<b>秘密鍵</b>、サービスに<b>公開鍵</b>を登録</li>
+      <li>ログイン時は、サービスが出した<b>お題に電子署名</b>する</li>
+      <li>端末の<b>指紋・顔・PIN</b>で本人確認してから使う</li></ul></div>
+    <div class="card k3"><h3>強い理由</h3><ul>
+      <li>サービスに<b>漏れて困る秘密がない</b>（公開鍵だけ）</li>
+      <li><b>使えるサイトの名前が決まっている</b>ので、偽サイトでは使えない（<b>フィッシング耐性</b>）</li>
+      <li>NIST も、フィッシング耐性のある方式を<b>選べるように</b>することを求める</li></ul></div>
+  </div>
+  <p class="note">出典：FIDO Alliance「Passkeys」、NIST SP 800-63B-4（確認日 2026-12-29）。端末をまたぐ同期の仕組みなど、細部は各サービスの説明を確認。</p>
+</section>
+
+<section class="slide">
+  <h2>認証と認可は別の話</h2>
+  <div class="cols">
+    <div class="card k4"><h3>認証（Authentication）</h3><ul>
+      <li><b>あなたは誰？</b>を確かめる</li>
+      <li>パスワード、MFA、パスキー</li>
+      <li>失敗した → <b>401</b>（またはログイン画面へ）</li></ul></div>
+    <div class="card k2"><h3>認可（Authorization）</h3><ul>
+      <li><b>それをしてよい？</b>を判断する</li>
+      <li>管理者だけ、自分の注文だけ</li>
+      <li>ログイン済みでも許されない → <b>403</b></li></ul></div>
+  </div>
+  <div class="key"><p>ログインできた ＝ 何でも見てよい、ではありません。<b>操作のたびに、サーバー側で</b>認可を確かめます。画面でボタンを隠すだけでは不十分。</p></div>
+  <p class="note">認可の不備（IDOR）の詳しい話は第7回。今日は「違いを画面で見る」まで。</p>
+</section>
+
+<section class="slide">
+  <h2>セッションと Cookie：ログイン状態を覚える</h2>
+  <div class="flow">
+    <div class="box a"><b>① ログイン</b>ID とパスワードを送る</div><span class="arr">→</span>
+    <div class="box b"><b>② 合格</b>サーバーが<br><code>Set-Cookie</code> で<br>目印を渡す</div><span class="arr">→</span>
+    <div class="box c"><b>③ 以後</b>ブラウザが毎回<br><code>Cookie</code> を自動で送る</div>
+  </div>
+  <ul class="tight">
+    <li>HTTP は<b>1回ごとに忘れる</b>ので、「ログイン済み」の目印を Cookie に入れる。<b>盗まれるとなりすまされる</b></li>
+    <li>方式は2種類。<b>①一般的</b>：推測できない長いランダムな ID ＋サーバー側で管理（ログアウトで無効にできる）</li>
+    <li><b>②この lab</b>：Flask の<b>署名つき Cookie</b>（ログインした人の ID が Cookie の中に入り、改ざんは検出。サーバーは覚えない）</li>
+    <li>OWASP：ログイン時に ID を<b>作り直す</b>。<b>lab には、その作り直しもサーバー側での無効化もない</b>（第7回の課題）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>Cookie の属性：付け忘れない3つ</h2>
+  <table>
+    <tr><th style="width:20%">属性</th><th style="width:44%">意味</th><th>防ぐもの</th></tr>
+    <tr><td class="mono"><b>HttpOnly</b></td><td>JavaScript から<b>読めない</b></td><td>XSS で Cookie を盗まれる</td></tr>
+    <tr><td class="mono"><b>Secure</b></td><td><b>HTTPS のときだけ</b>送る</td><td>HTTP の通信で Cookie が丸見え</td></tr>
+    <tr><td class="mono"><b>SameSite</b></td><td><b>Strict</b>：同じサイトからだけ送る<br><b>Lax</b>：＋他サイトからのリンクのクリック（GET）</td><td>他サイト経由の悪用（<b>CSRF</b>の補助）</td></tr>
+  </table>
+  <ul class="tight">
+    <li>OWASP：<code>Strict</code>（推奨）か <code>Lax</code> を<b>明示</b>。未指定の扱いは<b>ブラウザや版で違う</b>。<code>Domain</code> は付けない</li>
+    <li><b>XSS</b>（ページに悪い JavaScript を入れられる弱点）そのものは防げない。<b>CSRF</b>（ログイン中の人に他サイトから勝手な操作をさせる攻撃）対策の代わりでもない（第6・7回）</li>
+  </ul>
+  <p class="note">出典：OWASP Session Management Cheat Sheet、MDN Set-Cookie（確認日 2026-12-29）。</p>
+</section>
+
+<section class="slide">
+  <h2>まとめ：今日の持ち帰り</h2>
+  <ul>
+    <li>エンコード＝戻せる／ハッシュ＝戻せない／暗号化＝<b>鍵があれば戻せる</b></li>
+    <li>HTTPS は<b>通信の途中</b>を守る。<b>偽サイトやアプリの弱点は守らない</b></li>
+    <li>パスワードは<b>塩つき＋遅いハッシュ</b>で保存。<b>MFA・パスキー</b>でさらに強く</li>
+    <li><b>認証（誰？）と認可（してよい？）</b>は別。認可は毎回サーバーで</li>
+    <li>Cookie には <b>HttpOnly・Secure・SameSite</b></li>
+  </ul>
+  <div class="key"><p>次はハンズオン。<b>通信が見える／見えない</b>、<b>ハッシュの速さの差</b>、<b>Cookie の属性</b>を自分の練習アプリで確かめます（必須だけで約85分）。</p></div>
+</section>
+
+<section class="slide">
+  <h2>出典と確認日（すべて 2026-12-29 に確認）</h2>
+  <table>
+    <tr><th style="width:33%">資料</th><th style="width:27%">版</th><th>この回で使った所</th></tr>
+    <tr><td>OWASP Password Storage Cheat Sheet</td><td>日付の表記なし</td><td>Argon2id・scrypt・bcrypt の目安、塩</td></tr>
+    <tr><td>NIST SP 800-63B-4</td><td>2025年版</td><td>パスワード方針、MFA・フィッシング耐性</td></tr>
+    <tr><td>OWASP Session Management Cheat Sheet</td><td>日付の表記なし</td><td>Cookie 属性、セッション ID</td></tr>
+    <tr><td>CRYPTREC 暗号リスト</td><td>LS-0001-2026</td><td>表1で AES・SHA-256・GCM は推奨、SHA-1 は運用監視</td></tr>
+    <tr><td>IPA／CRYPTREC TLS ガイドライン</td><td>Ver.3.1.1（2025年4月）</td><td>推奨セキュリティ型 4.1節を使用</td></tr>
+    <tr><td>MDN Set-Cookie ／ FIDO Alliance Passkeys</td><td>—</td><td>属性の意味／パスキーの説明</td></tr>
+  </table>
+  <p class="note">ほかの型・暗号スイートの章は、IPA ガイドラインで確かめてください。</p>
+</section>
+
+</div>
+<script src="assets/deck.js"></script>
+</body></html>

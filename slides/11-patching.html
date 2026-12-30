@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第11回 脆弱性情報とパッチ対応</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.cols3 .card h3,.cols .card h3{margin-bottom:6px}
+.cols3 .card li,.cols .card li,.cols3 .card p,.cols .card p{font-size:21px;line-height:1.5;margin:3px 0}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}.k4 h3{color:#2f6fde}.k5 h3{color:#7048e8}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}.k4{border-top:6px solid #2f6fde}.k5{border-top:6px solid #7048e8}
+.tight li{font-size:21px;margin:2px 0}
+pre{font-size:20px;margin:6px 0}
+.warn{background:#ffe8e8;border-left:6px solid #c92a2a;padding:14px 20px;border-radius:6px}
+.warn p{margin:4px 0;font-size:22px}
+.flow .box.a{background:#e7f0ff;border-color:#2f6fde}.flow .box.b{background:#e7f5ec;border-color:#2b8a3e}.flow .box.c{background:#fff4e6;border-color:#e8590c}.flow .box.r{background:#ffe8e8;border-color:#c92a2a}
+.flow .box{font-size:20px;min-width:0;flex:1}.flow .box b{font-size:21px}
+.cols{flex:none}
+.fl th,.fl td{font-size:20px;padding:7px 10px}
+.tw{display:flex;gap:18px}.tw>div{flex:1}
+.axis{position:relative;height:62px;margin:2px 0}
+.axis::before{content:"";position:absolute;left:0;right:0;top:41px;height:4px;background:#868e96}
+.dot{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:20px;font-weight:bold;white-space:nowrap}
+.dot::after{content:"";display:block;width:18px;height:18px;border-radius:50%;margin:5px auto 0;background:currentColor}
+.hl1{color:#ffd166}.hl2{color:#7ee787}.hl3{color:#ff7b72}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第11回</span>
+  <h1>脆弱性情報とパッチ対応</h1>
+  <p>情報の読み方・優先順位の決め方<br>更新と切り戻し・回避策・サポート終了</p>
+</section>
+
+<section class="slide">
+  <h2>最初に：練習の約束</h2>
+  <div class="warn">
+    <p>触るのは、<b>自分のPCの中の、パッチ練習用の入れ物</b>だけです。</p>
+    <p><b>許可のない相手のサービスを調べたり試したりすると、不正アクセス禁止法などに触れるおそれがあります。</b></p>
+  </div>
+  <ul style="margin-top:18px">
+    <li>入れ物は<b>ネットワークなし・ポート公開なし・PC のフォルダ共有なし</b></li>
+    <li>中の「古い版・新しい版」は<b>講座が書いた無害なプログラム</b></li>
+    <li>脆弱性の番号（<code>練習-001</code> など）は<b>すべて架空</b>。実在の CVE とは関係ありません</li>
+    <li>この回は<b>悪用の方法を扱いません</b>。守る側が「読んで、順番を決めて、直す」練習です</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>今日のゴールと流れ</h2>
+  <ul>
+    <li>脆弱性情報の<b>項目を読み、限界を知る</b></li>
+    <li>点数だけでなく、<b>資産と照らして優先順位</b>を決める</li>
+    <li>更新を<b>控え→更新→確認→切り戻し</b>で進める</li>
+  </ul>
+  <div class="flow">
+    <div class="box a"><b>① 知る</b>情報を読む</div><div class="arr">→</div>
+    <div class="box c"><b>② 決める</b>資産と照らして順番</div><div class="arr">→</div>
+    <div class="box b"><b>③ 直す</b>更新・回避策・移行</div>
+  </div>
+  <div class="key"><p>ハンズオンは必須だけで<b>約65分</b>。スライド（約35分）と合わせて約1時間40分です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>なぜ「当てる」が大事か</h2>
+  <div class="flow">
+    <div class="box a"><b>弱点が見つかる</b></div><div class="arr">→</div>
+    <div class="box c"><b>情報が公表される</b>番号・説明</div><div class="arr">→</div>
+    <div class="box b"><b>修正版が出る</b></div><div class="arr">→</div>
+    <div class="box r"><b>自社が当てる</b>ここが遅れると危ない</div>
+  </div>
+  <ul class="tight">
+    <li>公表された情報は、<b>守る側だけでなく、攻撃する側も読めます</b></li>
+    <li>修正版が出てから<b>自社が当てるまで</b>が、守る側の弱い時間。ここを<b>短く</b>するのが仕事</li>
+    <li>ただし<b>全部をすぐ当てることはできません</b>。だから<b>順番</b>と<b>安全な当て方</b>が要る</li>
+  </ul>
+  <div class="key"><p>「何を・どの順で・どう安全に」が、今日の3つの問いです。</p></div>
+</section>
+
+<section class="slide">
+  <h2>脆弱性情報の地図</h2>
+  <table class="fl">
+    <tr><th style="width:24%">名前</th><th style="width:40%">答えてくれる問い</th><th>注意</th></tr>
+    <tr><td><b>CVE</b></td><td>どの弱点か（共通の番号）</td><td>番号だけでは中身は分からない</td></tr>
+    <tr><td><b>CVSS</b></td><td>弱点そのものは、どれだけ深刻か（0.0〜10.0）</td><td>基本点に自社の事情は入らない</td></tr>
+    <tr><td><b>KEV</b></td><td>実際に悪用されたか</td><td>載っていない＝安全、ではない</td></tr>
+    <tr><td><b>EPSS</b></td><td>今後30日以内に悪用される確率は</td><td>推定の参考値</td></tr>
+    <tr><td><b>NVD</b></td><td>米国 NIST の CVE データベース</td><td>運用が変わり、補強に差がある</td></tr>
+    <tr><td><b>JVN・JVN iPedia</b></td><td>日本語の情報・対策のデータベース</td><td>製品メーカーの告知も読む</td></tr>
+  </table>
+  <p class="note" style="margin-top:12px">どれも<b>材料の1つ</b>。決めるのは、<b>自社の資産と照らした</b>あなたです。</p>
+</section>
+
+<section class="slide">
+  <h2>CVE：弱点の「共通の番号」</h2>
+  <ul class="tight">
+    <li><code>CVE-年-連番</code>。製品や機関が違っても<b>同じ弱点を同じ番号で呼べる</b>（CVE プログラムが管理）</li>
+    <li>1件の情報を読むときの4つの目：</li>
+  </ul>
+<pre><span class="hl1">練習-001</span>  <span class="hl2">みなと Web 1.4.0〜1.4.1</span>  基本点 9.8（Critical）
+          悪用の確認：なし　修正版：1.4.2
+          回避策：なし
+          内容：…（架空）</pre>
+  <ul class="tight">
+    <li><span class="hl1" style="background:#0f1724;padding:0 6px">黄</span>＝<b>番号</b>　<span class="hl2" style="background:#0f1724;padding:0 6px">緑</span>＝<b>対象の製品と版の範囲</b>（自社の版が入るか？が最初の確認）</li>
+    <li>範囲に入らなければ、その弱点は<b>自社には関係ない</b>。入るなら<b>悪用の確認・修正版・回避策</b>を見る</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>CVSS：点の意味と限界</h2>
+  <table class="fl">
+    <tr><th style="width:26%">基本点</th><th style="width:22%">段階</th><th>見方</th></tr>
+    <tr><td>0.0</td><td>なし（None）</td><td>影響なし</td></tr>
+    <tr><td>0.1〜3.9</td><td>低（Low）</td><td>急がない。ただし文脈しだい</td></tr>
+    <tr><td>4.0〜6.9</td><td>中（Medium）</td><td>実際に悪用されていれば上がる</td></tr>
+    <tr><td>7.0〜8.9</td><td>高（High）</td><td>公開・重要度と合わせて判断</td></tr>
+    <tr><td>9.0〜10.0</td><td>緊急（Critical）</td><td>同上。点だけで決めない</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:12px">
+    <li>現在の版は <b>CVSS v4.0</b>（2023年11月〜）。実際の画面には <b>v3.1 の点もまだ多い</b>ので、版も見る</li>
+    <li><b>基本点（-B）は弱点そのものの性質</b>。自社の事情は<b>入っていません</b>。脅威を足す <b>-BT</b>、<b>自社の環境を足す -BE</b>、両方の <b>-BTE</b> もあるが、公表されるのは基本点が中心</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>KEV と EPSS：「悪用」の材料</h2>
+  <div class="tw">
+    <div class="card k1"><h3>KEV（CISA）</h3><ul><li><b>実際に悪用された</b>脆弱性の一覧</li><li>載る条件は3つ：<b>CVE 番号</b>・悪用の<b>信頼できる証拠</b>・<b>明確な対処</b></li><li>載っていなくても<b>安全とは限らない</b></li></ul></div>
+    <div class="card k4"><h3>EPSS（FIRST）</h3><ul><li><b>今後30日以内</b>に悪用される確率（0〜1）の推定</li><li>毎日更新される<b>参考値</b></li><li>これだけで決めない</li></ul></div>
+  </div>
+  <ul style="margin-top:14px" class="tight">
+    <li>米国連邦の文民行政機関向けの指令 <b>BOD 26-04</b>（2026年6月10日。<b>BOD 19-02 と 22-01 を置き換え</b>）も、<b>公開されているか・KEV に載っているか・攻撃をプログラムで自動化できるか・成功したときの技術的な影響</b>の4つで優先度を決める</li>
+    <li>つまり<b>点数だけでは決めない</b>のが今の考え方</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>NVD と JVN：どこで読むか</h2>
+  <div class="tw">
+    <div class="card k2"><h3>NVD（米国 NIST）</h3><ul><li>CVE の点・対象製品を集めたデータベース</li><li><b>2026年4月に運用方針が変更</b>。KEV 掲載などを優先</li><li>NVD の点がなくても、<b>発行元（CNA）の点</b>があることも</li></ul></div>
+    <div class="card k3"><h3>JVN・JVN iPedia（日本）</h3><ul><li>JVN：JPCERT/CC と IPA の<b>日本語</b>の脆弱性情報</li><li>JVN iPedia：IPA の対策情報データベース</li><li>MyJVN は版の確認に使える</li></ul></div>
+  </div>
+  <ul style="margin-top:14px" class="tight">
+    <li>いちばん確実な対処は、<b>製品メーカーの告知</b>に書いてあることが多い</li>
+    <li>第8回の<b>部品の点検（SCA・SBOM）</b>は「どの部品に既知の弱点があるか」を出す道具。今日は<b>出たあとの決め方と直し方</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>点数だけで決めない：4つの問い</h2>
+  <div class="cols3" style="flex:none;grid-template-columns:repeat(2,1fr)">
+    <div class="card k1"><h3>① 公開されているか</h3><ul><li><b>外から届く</b>資産か</li><li>社内だけか</li></ul></div>
+    <div class="card k2"><h3>② 悪用されているか</h3><ul><li>KEV などの<b>悪用の確認</b></li><li>点が低くても、使われていれば上がる</li></ul></div>
+    <div class="card k4"><h3>③ 影響の大きさ</h3><ul><li>資産の<b>重要度</b></li><li>入っているデータ</li></ul></div>
+    <div class="card k3"><h3>④ 回避策・修正版</h3><ul><li>修正版があるか。なければ<b>回避策を先に</b></li><li><b>同じ更新で直る</b>ものはまとめる</li></ul></div>
+  </div>
+  <p class="note" style="margin-top:12px">A 今すぐ（数日以内の目安）／B 計画的に（次の定期更新・1か月程度の目安）／C 記録して様子を見る。日数は<b>講座の目安</b>です。</p>
+</section>
+
+<section class="slide">
+  <h2>4つの問いの答えから、A・B・C を決める</h2>
+  <table class="fl">
+    <tr><th style="width:8%">順</th><th>答えの組み合わせ（上から、最初に合った行）</th><th style="width:30%">判断</th></tr>
+    <tr><td>1</td><td>④ 修正版が出ない</td><td>回避策を先に＋移行計画</td></tr>
+    <tr><td>2</td><td>④ 同じ更新で直り、点が 7.0 未満</td><td><b>C</b>（まとめて直す）</td></tr>
+    <tr><td>3</td><td>② 悪用あり ＋ ① 外部公開</td><td><b>A（最優先）</b></td></tr>
+    <tr><td>4</td><td>② 悪用あり ＋ ① 社内のみ</td><td>③ 重要度が高なら A、他は B</td></tr>
+    <tr><td>5</td><td>悪用なし ＋ 外部公開 ＋ 7.0 以上</td><td><b>A</b></td></tr>
+    <tr><td>6</td><td>悪用なし ＋ 外部公開 ＋ 7.0 未満</td><td><b>B</b></td></tr>
+    <tr><td>7</td><td>悪用なし ＋ 社内のみ</td><td><b>B</b>（重なれば A も）</td></tr>
+  </table>
+  <p class="note" style="margin-top:10px">例（架空）：社内だけのツール・点 9.0・悪用なし・修正版あり → <b>7行目で B</b>（次の定期更新で。点が高いので、その中では先に）。日数は講座の目安。</p>
+</section>
+
+<section class="slide">
+  <h2>資産の一覧：何が、どこで、何版か</h2>
+  <table class="fl">
+    <tr><th style="width:20%">列</th><th>何を書くか</th></tr>
+    <tr><td><b>名前</b></td><td>資産の名前（通販サイト・管理画面など）</td></tr>
+    <tr><td><b>部品と版</b></td><td>使っている製品・ライブラリと<b>版</b></td></tr>
+    <tr><td><b>公開</b></td><td>外部公開か、社内のみか</td></tr>
+    <tr><td><b>重要度</b></td><td>止まったとき・漏れたときの影響</td></tr>
+    <tr><td><b>サポート終了</b></td><td>メーカーが修正版を出さなくなる日</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:12px">
+    <li>一覧がないと、情報が出ても<b>「うちに関係あるか」が分からない</b>。担当者・更新日の列も足すと運用しやすい</li>
+    <li>第8回の SBOM は、この一覧の<b>部品の列</b>を埋める材料になる</li>
+  </ul>
+  <div class="flow" style="margin:8px 0">
+    <div class="box c"><b>弱点の情報（架空）</b>みなと Web 1.4.0〜1.4.1</div><div class="arr">⇄</div>
+    <div class="box a"><b>資産の一覧（架空）</b>みなと Web 1.4.1</div><div class="arr">→</div>
+    <div class="box b"><b>範囲に入る＝関係あり</b></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>パッチの流れ：6つの手順</h2>
+  <div class="flow">
+    <div class="box a"><b>① 調べる</b>変更点を読む</div><div class="arr">→</div>
+    <div class="box c"><b>② 控え</b>データも・設定も</div><div class="arr">→</div>
+    <div class="box a"><b>③ 試す</b>本番に近い環境で</div><div class="arr">→</div>
+    <div class="box b"><b>④ 当てる</b></div><div class="arr">→</div>
+    <div class="box b"><b>⑤ 確かめる</b>動作・弱点が直ったか</div>
+  </div>
+  <p style="margin:0;text-align:right;font-size:20px;color:#c92a2a;padding-right:80px">⑤ で NG なら ↓</p>
+  <div class="flow" style="margin-top:0">
+    <div class="box r"><b>⑥ だめなら切り戻す</b>控えを使って元の状態に戻す（原因探しはそのあと）</div>
+  </div>
+  <ul class="tight">
+    <li><b>更新のたびに、その直前に控え</b>を取る。取る前に<b>いまが正常か</b>確かめる（壊れた状態で上書きしない）</li>
+    <li>「動作が変わらない」ことと「弱点が直った」ことは<b>別に確かめる</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>控えと切り戻し：何を取るか</h2>
+  <div class="cols3" style="flex:none">
+    <div class="card k4"><h3>プログラム</h3><ul><li>いまの版</li><li>入れ替え前の状態</li></ul></div>
+    <div class="card k2"><h3>データ</h3><ul><li>更新が<b>データの形を変える</b>ことがある</li><li>プログラムだけ戻しても<b>読めない</b></li></ul></div>
+    <div class="card k3"><h3>設定</h3><ul><li>設定ファイル</li><li>変えた項目の記録</li></ul></div>
+  </div>
+  <div class="flow" style="margin:10px 0">
+    <div class="box a"><b>更新前</b>1.1・データ stock</div><div class="arr">→</div>
+    <div class="box c"><b>更新後</b>1.2・データ qty</div><div class="arr">→</div>
+    <div class="box r"><b>プログラムだけ戻す</b>1.1・データ qty＝読めない</div><div class="arr">→</div>
+    <div class="box b"><b>控えから全部</b>1.1・データ stock</div>
+  </div>
+  <ul style="margin-top:6px" class="tight">
+    <li>更新の<b>前</b>に決めておく：<b>確認項目</b>（何が動けば OK か）・<b>戻す判断の基準と時間</b>・戻す手順</li>
+    <li>控えは<b>別の場所</b>に。戻す手順は<b>事前に試す</b>のが理想（実際の現場では再起動・DB の変換なども確かめる）</li>
+      </ul>
+</section>
+
+<section class="slide">
+  <h2>すぐ当てられないとき：回避策</h2>
+  <div class="tw">
+    <div class="card k3"><h3>回避策の例</h3><ul><li>機能を止める・設定で無効にする</li><li><b>接続できる相手を絞る</b></li><li>外から見えなくする</li></ul></div>
+    <div class="card k1"><h3>注意</h3><ul><li><b>根本の修正ではない</b></li><li>機能が使えなくなる影響</li><li><b>外し忘れ</b></li></ul></div>
+  </div>
+  <div class="key" style="margin-top:16px"><p>① <b>効いているか確かめる</b>　② <b>期限と担当</b>を決める　③ <b>記録</b>し、修正版を当てたら元に戻す</p></div>
+  <ul class="tight" style="margin-top:14px">
+    <li>当てられない理由は、動作確認の時間・止められない時間帯・互換性など。<b>理由と見直す日</b>も残す</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>サポート終了（EOL）への備え</h2>
+  <p class="note" style="margin:0">例（架空。基準日 2027-01-15。左→右：2026年10月〜2027年7月）</p>
+  <div class="card k4" style="padding:10px 22px;margin-top:6px">
+    <div class="axis">
+      <span class="dot" style="left:20%;color:#c92a2a">ア 終了済み</span>
+      <span class="dot" style="left:35%;color:#2f6fde">基準日</span>
+      <span class="dot" style="left:70%;color:#e8590c">イ 4/30</span>
+      <span class="dot" style="left:95%;color:#2b8a3e">ウ 7/15</span>
+    </div>
+    <div style="position:relative;height:26px;font-size:18px;color:#5b6478"><span style="position:absolute;left:0">2026-10</span><span style="position:absolute;left:30%">2027-01</span><span style="position:absolute;left:60%">2027-04</span><span style="position:absolute;left:90%">2027-07</span></div>
+    <p style="margin:0;font-size:20px">終了後は<b>新しい弱点が見つかっても、直してもらえません</b></p>
+  </div>
+  <ul class="tight" style="margin-top:14px">
+    <li>資産の一覧に<b>サポート終了日の列</b>。部品の入れ替えには時間がかかるので、<b>半年以上前（目安）</b>から計画</li>
+    <li>移行までの<b>つなぎ</b>：隔離・接続元を絞る・監視を強める。ただし<b>長く続けない</b></li>
+    <li>OS・言語の実行環境・ライブラリにも、それぞれサポート期間がある</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>ハンズオンの流れ（必須 約65分）</h2>
+  <table class="fl">
+    <tr><th style="width:44%">パート</th><th style="width:14%">時間</th><th>やること</th></tr>
+    <tr><td>準備と要点メモ</td><td>9分</td><td>入れ物を作って起動</td></tr>
+    <tr><td>1 脆弱性情報を読む</td><td>7分</td><td>5件の項目を読む</td></tr>
+    <tr><td>2 優先順位を決める</td><td>15分</td><td>資産と照らす・A/B/C・1文</td></tr>
+    <tr><td>3 更新と切り戻し</td><td>21分</td><td>控え→更新→確認→失敗→戻す</td></tr>
+    <tr><td>4 回避策とEOL</td><td>5分</td><td>選ぶ2問</td></tr>
+    <tr><td>演習・後片付け</td><td>5＋3分</td><td>選ぶ1問と1文</td></tr>
+  </table>
+  <p class="note" style="margin-top:12px">自分の言葉で書くのは<b>2か所</b>だけ。「余裕があれば」は宿題か次回の冒頭で。</p>
+</section>
+
+<section class="slide">
+  <h2>まとめ</h2>
+  <ul class="tight">
+    <li><b>読む</b>：CVE（番号）・CVSS（深刻さ）・KEV（悪用の確認）・EPSS（確率）。<b>どれも材料の1つ</b></li>
+    <li><b>決める</b>：資産の一覧と照らし、<b>公開・悪用・影響・回避策</b>で順番を決める。点数だけで決めない</li>
+    <li><b>直す</b>：調べる→控え→試す→当てる→確かめる→<b>だめなら切り戻す</b>。控えは<b>データも</b></li>
+    <li><b>当てられないとき</b>：回避策＋期限＋記録。<b>修正が出ない・終了した</b>資産は移行を計画</li>
+  </ul>
+  <div class="key"><p>次回（第12回）：事故対応と総合演習。今日の手順書は<b>必須だけで約65分</b>です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>出典（確認日：2026-12-30）</h2>
+  <table style="font-size:19px">
+    <tr><th style="width:36%">資料</th><th>この回で使った所</th></tr>
+    <tr><td>FIRST CVSS v4.0</td><td>現在の版・点の段階・CVSS-B/BT の書き分け</td></tr>
+    <tr><td>FIRST EPSS</td><td>今後30日以内に悪用される確率の推定</td></tr>
+    <tr><td>CISA KEV・BOD 26-04</td><td>KEV の3条件。BOD 26-04（連邦文民機関向け。19-02・22-01 を置き換え）</td></tr>
+    <tr><td>NIST NVD</td><td>2026年4月15日の運用方針の変更</td></tr>
+    <tr><td>JVN・JVN iPedia（JPCERT/CC・IPA）</td><td>日本語の情報とデータベース</td></tr>
+  </table>
+  <p class="note">製品名・番号・日数の目安は架空または講座の例です。版や最新の状況は、公式ページで確かめてください。</p>
+</section>
+
+</div>
+<script src="assets/deck.js"></script>
+</body></html>

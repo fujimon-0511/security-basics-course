@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第12回 インシデント対応と総合演習</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.cols3 .card h3,.cols .card h3,.tw .card h3{margin-bottom:6px}
+.cols3 .card li,.cols .card li,.tw .card li,.cols3 .card p,.cols .card p{font-size:21px;line-height:1.5;margin:3px 0}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}.k4 h3{color:#2f6fde}.k5 h3{color:#7048e8}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}.k4{border-top:6px solid #2f6fde}.k5{border-top:6px solid #7048e8}
+.tight li{font-size:21px;margin:2px 0}
+pre{font-size:20px;margin:6px 0}
+.warn{background:#ffe8e8;border-left:6px solid #c92a2a;padding:14px 20px;border-radius:6px}
+.warn p{margin:4px 0;font-size:22px}
+.flow .box.a{background:#e7f0ff;border-color:#2f6fde}.flow .box.b{background:#e7f5ec;border-color:#2b8a3e}.flow .box.c{background:#fff4e6;border-color:#e8590c}.flow .box.r{background:#ffe8e8;border-color:#c92a2a}.flow .box.p{background:#f1ebff;border-color:#7048e8}.flow .box.g{background:#eef0f4;border-color:#868e96}
+.flow .box{font-size:19px;min-width:0;flex:1;padding:10px 8px}.flow .box b{font-size:21px;display:block}
+.flow .arr{font-size:26px}
+.cols{flex:none}
+.fl th,.fl td{font-size:20px;padding:7px 10px}
+.tw{display:flex;gap:18px}.tw>div{flex:1}
+.axis{position:relative;height:96px;margin:6px 0 4px}
+.axis::before{content:"";position:absolute;left:0;right:0;top:62px;height:5px;background:#868e96}
+.dot{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:20px;font-weight:bold;white-space:nowrap;line-height:1.25}
+.dot::after{content:"";display:block;width:20px;height:20px;border-radius:50%;margin:4px auto 0;background:currentColor}
+.d1{color:#c92a2a}.d2{color:#e8590c}.d3{color:#2f6fde}.d4{color:#2b8a3e}
+.gap{position:absolute;top:70px;font-size:19px;color:#1d2433;text-align:center;transform:translateX(-50%);white-space:nowrap}
+.sm td,.sm th{font-size:19px;padding:5px 9px}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第12回（最終回）</span>
+  <h1>インシデント対応と総合演習</h1>
+  <p>気づく・止める・残す・直す・戻す・伝える<br>全12回のまとめと、次の学び方</p>
+</section>
+
+<section class="slide">
+  <h2>最初に：練習の約束</h2>
+  <div class="warn">
+    <p>触るのは、<b>自分のPCの中の、練習アプリと練習用の入れ物</b>だけです。</p>
+    <p><b>許可のない相手のサービスを調べたり試したりすると、不正アクセス禁止法などに触れるおそれがあります。</b></p>
+  </div>
+  <ul style="margin-top:18px">
+    <li>事故は<b>架空</b>。ログも<b>講座が書いた作り物</b>（IP は文書用の範囲、名前は架空）</li>
+    <li>この回は<b>攻撃の手順を追いません</b>。<b>守る側</b>の演習です</li>
+    <li>入れ物は<b>ネットワークなし・ポート公開なし</b>。<b>遮断やロックは入れ物の中の記録だけ</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>今日のゴールと流れ</h2>
+  <ul>
+    <li>事故対応の<b>流れ</b>と、<b>最初の1時間</b>の動きを知る</li>
+    <li>ログから<b>時系列</b>をまとめ、<b>証拠の控え</b>を取る</li>
+    <li><b>止める→直す→確かめる→戻す→伝える</b>を、練習アプリで通して行う</li>
+  </ul>
+  <div class="flow">
+    <div class="box a"><b>① 知る</b>流れ・役割・報告先</div><div class="arr">→</div>
+    <div class="box c"><b>② 通して演習</b>ログから報告書まで</div><div class="arr">→</div>
+    <div class="box b"><b>③ まとめ</b>全12回と次の学び</div>
+  </div>
+  <div class="key"><p>ハンズオンは必須だけで<b>約70分</b>。スライド（約35分）と合わせて約1時間45分です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>事故対応の6段階（この講座の整理）</h2>
+  <div class="flow">
+    <div class="box g"><b>① 準備</b>連絡先・手順</div><div class="arr">→</div>
+    <div class="box a"><b>② 検知</b>気づく</div><div class="arr">→</div>
+    <div class="box r"><b>③ 封じ込め</b>広げない</div><div class="arr">→</div>
+    <div class="box c"><b>④ 根絶</b>原因を直す</div><div class="arr">→</div>
+    <div class="box b"><b>⑤ 復旧</b>確かめて戻す</div><div class="arr">→</div>
+    <div class="box p"><b>⑥ 振り返り</b>仕組みを直す</div>
+  </div>
+  <ul class="tight" style="margin-top:14px">
+    <li><b>封じ込め</b>＝被害を広げない／<b>根絶</b>＝原因を取り除く／<b>復旧</b>＝安全を確かめて戻す</li>
+    <li>順番に見えますが、調べると新しい事実が出て<b>封じ込めをやり直す</b>こともあります</li>
+    <li><b>NIST の事故対応ガイド（SP 800-61）</b>は2025年4月に<b>Rev.3</b>になり、<b>旧版（Rev.2）を置き換えた</b>。Rev.3 は<b>CSF 2.0 に沿った構成</b></li>
+    <li>この6段階は、旧版などの考え方を参考にした<b>講座の整理</b>（旧版の段階名と Rev.3 の分け方の細部は、NIST の原文で）</li>
+  </ul>
+</section><section class="slide">
+  <h2>検知：事故に気づく入口</h2>
+  <table class="fl">
+    <tr><th style="width:26%">入口</th><th style="width:38%">例</th><th>気をつけること</th></tr>
+    <tr><td><b>自社の監視</b></td><td>ログの通知（第10回）</td><td>夜間は<b>人に届く</b>仕組みが要る</td></tr>
+    <tr><td><b>利用者・社員</b></td><td>「見覚えのない通知が来た」</td><td>問い合わせを<b>事故の入口</b>と扱う</td></tr>
+    <tr><td><b>外部からの連絡</b></td><td>警察・取引先・研究者・JPCERT/CC</td><td>連絡を<b>受ける窓口</b>を決めておく</td></tr>
+    <tr><td><b>点検・診断</b></td><td>部品の点検・設定の見直し（第8・9回）</td><td>見つけたら<b>すでに悪用された形跡</b>も見る</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:12px">
+    <li>気づいたら、<b>事象（まだ分からない）</b>として記録し、<b>調べて事故と判断</b>する</li>
+    <li>「たぶん大丈夫」で<b>放置しない</b>。判断に迷ったら<b>責任者へ</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>最初の1時間：すること・してはいけないこと</h2>
+  <div class="tw">
+    <div class="card k3"><h3>すること</h3><ul>
+      <li><b>時刻を書き留める</b>（気づいた時刻）</li>
+      <li><b>責任者へ連絡</b></li>
+      <li><b>被害を広げない</b>（遮断・ロック）</li>
+      <li><b>証拠を残す</b>（コピーとハッシュ）</li>
+      <li><b>事実と推測を分けて</b>記録</li></ul></div>
+    <div class="card k1"><h3>してはいけないこと</h3><ul>
+      <li>ログや痕跡を<b>消す・整理する</b></li>
+      <li>原因が分かる前に<b>初期化</b>する</li>
+      <li><b>攻撃元へやり返す</b>（不正アクセスになるおそれ）</li>
+      <li>勝手に<b>公表</b>・<b>個人のチャットで広める</b></li>
+      <li>1人で<b>抱え込む</b></li></ul></div>
+  </div>
+  <p class="note" style="margin-top:12px">電源を落とすと<b>メモリ上の記録が消える</b>ことも。落とすかどうかは、<b>責任者と専門家</b>に相談して決めます。</p>
+</section>
+
+<section class="slide">
+  <h2>時間の物差し：どれだけ早かったか</h2>
+  <div class="flow" style="gap:0;align-items:stretch">
+    <div class="box r" style="flex:13">発生<br><b>01:30</b></div>
+    <div class="box c" style="flex:2;padding:10px 2px">検知<br><b>08:00</b></div>
+    <div class="box a" style="flex:3;padding:10px 2px">封じ込め<br><b>08:40</b></div>
+    <div class="box b" style="flex:11">復旧<br><b>14:00</b></div>
+  </div>
+  <div class="flow" style="gap:0;align-items:stretch;margin-top:6px">
+    <div class="box g" style="flex:13"><b>検知まで 6時間30分</b></div>
+    <div class="box g" style="flex:5"><b>止めるまで 40分</b></div>
+    <div class="box g" style="flex:11"><b>戻すまで 5時間20分</b></div>
+  </div>
+  <ul class="tight" style="margin-top:16px">
+    <li>被害は<b>発生から封じ込めまで</b>に広がる。<b>検知までを短く</b>することが、いちばん効く</li>
+    <li>振り返りでは、<b>3つの間隔</b>（検知まで・止めるまで・戻すまで）を<b>記録から数える</b>。数えるには<b>時刻の記録</b>が要り、時刻は<b>時間帯をそろえて</b>書く（第10回）</li>
+  </ul>
+  <p class="note">例は<b>別の架空の事故</b>の時刻です（演習の事故ではありません）。</p>
+</section><section class="slide">
+  <h2>証拠の保全：消さない・変えない・記録する</h2>
+  <div class="flow">
+    <div class="box g"><b>原本</b>触らない</div><div class="arr">→</div>
+    <div class="box a"><b>コピー</b>調べるのはこちら</div><div class="arr">→</div>
+    <div class="box c"><b>ハッシュ</b>SHA-256 を計算</div><div class="arr">→</div>
+    <div class="box b"><b>記録</b>いつ・誰が・どう</div>
+  </div>
+  <div class="tw" style="margin-top:12px">
+    <div class="card k3"><h3>ハッシュで言えること</h3><ul><li>控えを取った<b>あと</b>、変わっていない</li><li>コピーと原本が<b>同じ中身</b></li></ul></div>
+    <div class="card k1"><h3>言えないこと</h3><ul><li>控えを取る<b>前</b>に、変えられていないか</li><li>ログが<b>最初から正しい</b>か</li></ul></div>
+  </div>
+  <ul class="tight" style="margin-top:10px">
+    <li>だから<b>早く取る</b>。<b>記録そのものも別の場所に控える</b>（第10回）。電源を落とすと<b>メモリ上の記録が消えることがある</b>ので、落とすかは責任者と専門家へ</li>
+  </ul>
+</section><section class="slide">
+  <h2>役割分担と連絡</h2>
+  <div class="cols3" style="display:flex;gap:14px;flex-wrap:wrap">
+    <div class="card k1" style="flex:1 1 30%"><h3>責任者</h3><p>判断・指揮。社内外へ<b>連絡するかを決める</b></p></div>
+    <div class="card k4" style="flex:1 1 30%"><h3>調査担当</h3><p><b>ログを読み</b>、時系列と範囲をまとめる</p></div>
+    <div class="card k2" style="flex:1 1 30%"><h3>連絡係</h3><p><b>社内・取引先・外部機関</b>への連絡の窓口</p></div>
+    <div class="card k3" style="flex:1 1 30%"><h3>記録係</h3><p><b>いつ・誰が・何をしたか</b>を書く</p></div>
+  </div>
+  <ul class="tight" style="margin-top:12px">
+    <li>少人数でも、<b>記録係は別に</b>置く（作業しながら書くと抜ける）</li>
+    <li><b>代わりの人</b>と<b>夜間・休日の連絡先</b>も決めておく。連絡表は<b>安全な場所</b>に（教材や共有の場所に個人の電話番号を書かない）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>封じ込めの選び方</h2>
+  <table class="fl">
+    <tr><th style="width:26%">手段</th><th style="width:34%">効くこと</th><th>注意</th></tr>
+    <tr><td><b>攻撃元の IP を遮断</b></td><td>その IP の接続を止める</td><td>別の IP には効かない。<b>社内の IP を止めない</b></td></tr>
+    <tr><td><b>利用者をロック</b></td><td>その人のログインを止める</td><td>本人へ連絡し、<b>パスワード変更後</b>に戻す</td></tr>
+    <tr><td><b>サイトの停止</b></td><td>すべて止まる</td><td>影響が大きい。<b>責任者が決める</b></td></tr>
+    <tr><td><b>電源を落とす</b></td><td>通信も止まる</td><td><b>メモリの記録が消える</b>。専門家へ</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:12px">
+    <li>選ぶ物差しは3つ：<b>広げない・証拠を残す・業務への影響が小さい</b></li>
+    <li>封じ込めは<b>応急処置</b>。本体は次の<b>根絶</b>（原因を直す）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>根絶と復旧：直したら、確かめてから戻す</h2>
+  <div class="flow">
+    <div class="box c"><b>原因を直す</b>弱点・設定・パスワード</div><div class="arr">→</div>
+    <div class="box a"><b>同じ確認</b>事故と同じ種類を試す</div><div class="arr">→</div>
+    <div class="box b"><b>通常の機能</b>壊れていないか</div><div class="arr">→</div>
+    <div class="box p"><b>戻す</b>ロックを外す・見守る</div>
+  </div>
+  <ul class="tight" style="margin-top:14px">
+    <li><b>確認が済む前に復旧しない</b>。戻したあとも<b>しばらく見張る</b>（遮断は期間を決めて残す）</li>
+    <li>直す対象はコードだけでない：<b>パスワードの変更・鍵の入れ替え・不要な権限の削除・回数制限・多要素認証</b>（第3回）</li>
+    <li>直せないものは<b>記録して</b>、次の計画に回す</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>報告先と連絡の相手</h2>
+  <table class="fl">
+    <tr><th style="width:24%">先</th><th style="width:44%">役割</th><th>この講座の扱い</th></tr>
+    <tr><td><b>社内の責任者</b></td><td>判断・指揮。<b>最初に</b>連絡</td><td>必ず</td></tr>
+    <tr><td><b>個人情報保護委員会</b></td><td>個人データの漏えい等の<b>報告</b></td><td>条件で決まる（次の2枚）</td></tr>
+    <tr><td><b>警察</b></td><td>不正アクセスは犯罪になりうる。法人向けの窓口あり</td><td>気づいたらすぐ相談を検討</td></tr>
+    <tr><td><b>IPA</b></td><td>ウイルス・不正アクセスの<b>届出</b>・技術的な相談</td><td>協力のお願い。任意として扱う</td></tr>
+    <tr><td><b>JPCERT/CC</b></td><td>被害拡大・再発防止の<b>技術的な調整支援</b>（捜査なし）</td><td>任意</td></tr>
+  </table>
+  <p class="note" style="margin-top:10px">契約している保険会社や、取引先・委託先との<b>契約上の連絡義務</b>もあります。<b>最終的な判断は、会社の担当部署や専門家に</b>確認してください。</p>
+</section>
+
+<section class="slide">
+  <h2>委員会への報告：対象と期限の数え方</h2>
+  <table class="fl">
+    <tr><th style="width:18%">項目</th><th>内容（確認日 2026-12-30）</th></tr>
+    <tr><td><b>対象</b></td><td>個人データの漏えい等（おそれを含む）で、<b>①要配慮個人情報 ②財産的被害 ③不正の目的のおそれ ④1,000人超</b>のどれか</td></tr>
+    <tr><td><b>速報</b></td><td><b>速やかに</b>。目安は知った時点から<b>概ね3〜5日以内</b></td></tr>
+    <tr><td><b>確報</b></td><td><b>知った日から30日以内</b>。<b>③は60日以内</b></td></tr>
+    <tr><td><b>数え方</b></td><td><b>知った日が1日目</b>。土日祝も数え、期限日が休日・<b>年末年始（12/29〜1/3）</b>なら翌日。法人は<b>いずれかの部署</b>が知った時点</td></tr>
+  </table>
+  <p class="note" style="margin-top:10px">演習の事故（知った日 2026-11-17）：③なので確報は <b>2027-01-15</b>。最終判断は会社の担当部署や専門家に。</p>
+</section><section class="slide">
+  <h2>本人への通知と、法改正の確認</h2>
+  <table class="fl">
+    <tr><th style="width:18%">項目</th><th>内容</th></tr>
+    <tr><td><b>対象</b></td><td>報告対象の事態を知ったとき、<b>本人へ通知</b></td></tr>
+    <tr><td><b>時期</b></td><td>状況に応じて<b>速やかに</b>（通知が被害を広げるおそれがあれば責任者が判断）</td></tr>
+    <tr><td><b>項目</b></td><td><b>概要・漏えいした項目・原因・二次被害・本人が取れる措置</b></td></tr>
+    <tr><td><b>困難なとき</b></td><td><b>代替措置</b>（公表・問合せ窓口）</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:12px">
+    <li>法改正：施行予定日は <b>2027-01-17</b> と <b>2028-07-16</b>（2026-12-30 時点でどちらも未施行。<b>中身は委員会の最新の案内で</b>）</li>
+    <li>演習は事故の日付（2026-11-17）の規定で考える。<b>2027-01-17 以降は最新の案内を確かめる</b></li>
+  </ul>
+</section><section class="slide">
+  <h2>責めない振り返り</h2>
+  <div class="tw">
+    <div class="card k1"><h3>人を問う</h3><ul>
+      <li>誰が通知を見逃したのか</li>
+      <li>なぜ気づけなかったのか</li>
+      <li>→ <b>隠す・報告が遅れる</b></li></ul></div>
+    <div class="card k3"><h3>仕組みを問う</h3><ul>
+      <li>見逃されない仕組みは何か</li>
+      <li>気づける<b>ログ・通知</b>があったか</li>
+      <li>→ <b>事実が早く出て、直せる</b></li></ul></div>
+  </div>
+  <ul class="tight" style="margin-top:12px">
+    <li>振り返りの出力：<b>時系列</b>・<b>原因（仕組み）</b>・<b>直すこと（担当と期限）</b>・<b>うまくいった点</b></li>
+    <li>直すことは<b>確認の方法</b>も決める（次の訓練で試す）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>総合演習の流れ（まなびストア・架空の事故）</h2>
+  <div class="flow">
+    <div class="box a"><b>1 読む</b>ログから時系列（12分）</div><div class="arr">→</div>
+    <div class="box g"><b>2 残す</b>控えとハッシュ（5分）</div><div class="arr">→</div>
+    <div class="box r"><b>3 止める</b>遮断・ロック（7分）</div>
+  </div>
+  <div class="flow" style="margin-top:8px">
+    <div class="box c"><b>4 直す</b>弱点を直して確認（10分）</div><div class="arr">→</div>
+    <div class="box b"><b>5 戻す</b>復旧（2分）</div><div class="arr">→</div>
+    <div class="box p"><b>6 伝える</b>報告書（14分）</div>
+  </div>
+  <ul class="tight" style="margin-top:12px">
+    <li>準備14分＋演習3分＋後片付け3分を足して<b>約70分</b>。<b>自分で書く文は2か所</b>だけ（あとは選ぶ・写す）</li>
+    <li>「書く」所は<b>人を責めず、仕組みで</b>書く</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>全12回のふりかえり</h2>
+  <div class="tw">
+    <table class="fl sm">
+      <tr><th style="width:18%">回</th><th>学んだこと</th></tr>
+      <tr><td>1</td><td>守る3つ・リスク・多層防御</td></tr>
+      <tr><td>2</td><td>攻撃の手口と事故の事例</td></tr>
+      <tr><td>3</td><td>暗号・認証・セッション</td></tr>
+      <tr><td>4</td><td>要件と個人情報保護法</td></tr>
+      <tr><td>5</td><td>脅威の洗い出し・最小権限</td></tr>
+      <tr><td>6</td><td>入力の弱点（SQL・XSS など）</td></tr>
+    </table>
+    <table class="fl sm">
+      <tr><th style="width:18%">回</th><th>学んだこと</th></tr>
+      <tr><td>7</td><td>CSRF・認可・セッション管理</td></tr>
+      <tr><td>8</td><td>レビュー・点検・部品・秘密情報</td></tr>
+      <tr><td>9</td><td>サーバー・クラウドの守り</td></tr>
+      <tr><td>10</td><td>ログと監視</td></tr>
+      <tr><td>11</td><td>脆弱性情報とパッチ</td></tr>
+      <tr><td>12</td><td>事故対応</td></tr>
+    </table>
+  </div>
+  <p class="note" style="margin-top:10px"><b>防ぐ</b>（1〜9）→<b>気づく</b>（10）→<b>直す</b>（11）→<b>対応する</b>（12）→<b>学んで防ぎ直す</b>。多層防御は、この輪で回ります。</p>
+</section><section class="slide">
+  <h2>今日の事故は、どの回で防げた・気づけたか</h2>
+  <table class="fl sm">
+    <tr><th style="width:36%">事故の出来事（架空）</th><th style="width:22%">関係する回</th><th>どう効くか</th></tr>
+    <tr><td>失敗12回のあとにログイン成功</td><td>第3回・第10回</td><td>MFA・パスワードの扱い／失敗の連続を<b>検知</b></td></tr>
+    <tr><td>他人の注文を ID で開けた</td><td>第5回・第7回</td><td><b>最小権限</b>・認可（IDOR）の確認</td></tr>
+    <tr><td>管理画面がログインなしで見えた</td><td>第5回・第7回</td><td><b>安全な初期値</b>・認可</td></tr>
+    <tr><td>約7時間、誰も気づかなかった</td><td>第10回</td><td><b>夜間でも人に届く通知</b></td></tr>
+    <tr><td>調べるためのログと時刻</td><td>第10回</td><td>残すログ・<b>時間帯をそろえる</b></td></tr>
+    <tr><td>報告の義務と期限</td><td>第4回</td><td>要件・個人情報保護法</td></tr>
+  </table>
+  <p class="note" style="margin-top:10px">1つの対策では防ぎきれません。<b>複数の層</b>のどれかで止まれば、被害は小さくなります（多層防御）。</p>
+</section><section class="slide">
+  <h2>次の学び方</h2>
+  <ul class="tight">
+    <li><b>自分の職場で1つ</b>：資産の一覧・ログの保存先・連絡表のどれかを、<b>今月中に</b>作る</li>
+    <li><b>机上訓練</b>：架空の事故（今日のような）を、<b>年1回</b>チームで読み合わせる</li>
+    <li><b>公式の資料を読む習慣</b>：IPA・JPCERT/CC・個人情報保護委員会・NIST の更新を<b>定期的に</b>確認</li>
+    <li><b>手を動かす</b>：自分の練習環境で<b>安全に</b>試す。<b>許可のない相手には試さない</b></li>
+    <li><b>資格・規格</b>は、読み物として：<b>最新の版</b>を公式で確かめる</li>
+  </ul>
+  <div class="key"><p>完璧な防御はありません。<b>気づいて、止めて、直して、学ぶ</b>を回せる人が、強い守り手です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>出典（確認日：2026-12-30）</h2>
+  <table style="font-size:19px">
+    <tr><th style="width:36%">資料</th><th>この回で使った所</th></tr>
+    <tr><td>個人情報保護委員会「漏えい等の対応」</td><td>対象の類型・速報の目安・確報の期限</td></tr>
+    <tr><td>委員会のガイドライン（通則編）</td><td>期限の数え方・本人通知（前半のみ使用）</td></tr>
+    <tr><td>e-Gov 法令検索（改正履歴）</td><td>施行予定日 2027-01-17・2028-07-16（未施行）</td></tr>
+    <tr><td>NIST SP 800-61 Rev.3 の案内</td><td>2025年4月・旧版を置き換え・CSF 2.0 に沿う</td></tr>
+    <tr><td>IPA「届出・相談」</td><td>ウイルス・不正アクセスの届出、安心相談窓口</td></tr>
+    <tr><td>JPCERT/CC「インシデント報告」</td><td>調整支援（捜査はしない）・受付方法</td></tr>
+    <tr><td>警察庁「サイバー事案に関する通報等」</td><td>法人向け窓口・オンライン受付</td></tr>
+  </table>
+  <p class="note">法律の判断は<b>最終的に会社の担当部署や専門家</b>に。事故・IP・名前は架空です。改正の中身・NIST 本文は<b>公式ページで確かめてください</b>。</p>
+</section>
+
+</div>
+<script src="assets/deck.js"></script>
+</body></html>

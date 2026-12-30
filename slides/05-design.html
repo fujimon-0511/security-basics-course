@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第5回 安全な設計（脅威の洗い出し）</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.mini{font-size:21px!important;line-height:1.5!important}
+.cols3 .card h3,.cols .card h3{margin-bottom:6px}
+.cols3 .card li,.cols .card li,.cols3 .card p,.cols .card p{font-size:21px;line-height:1.5;margin:3px 0}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}.k4 h3{color:#2f6fde}.k5 h3{color:#7048e8}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}.k4{border-top:6px solid #2f6fde}.k5{border-top:6px solid #7048e8}
+.tight li{font-size:21px;margin:2px 0}
+.flow .box.a{background:#e7f0ff;border-color:#2f6fde}.flow .box.b{background:#e7f5ec;border-color:#2b8a3e}.flow .box.c{background:#fff4e6;border-color:#e8590c}.flow .box.d{background:#f3ecff;border-color:#7048e8}.flow .box.r{background:#ffe8e8;border-color:#c92a2a}
+.flow .box{font-size:20px}.flow .box b{font-size:21px}
+td.hi{background:#ffe3e3;font-weight:bold}td.mid{background:#fff3bf;font-weight:bold}td.lo{background:#e6f4ea;font-weight:bold}
+.sw{display:inline-block;width:26px;height:18px;border-radius:4px;vertical-align:middle;margin-right:6px;border:2px solid}
+.big{font-size:26px!important}
+svg text{font-family:"Segoe UI","Yu Gothic UI","Meiryo",sans-serif}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第5回</span>
+  <h1>安全な設計<br>作る前に「何が起こりうるか」を洗い出す</h1>
+  <p>脅威モデリング／データフロー図／信頼境界／STRIDE／安全な設計の原則／設計レビュー</p>
+</section>
+
+<section class="slide">
+  <h2>今日のゴール</h2>
+  <ul>
+    <li>なぜ<b>設計の段階</b>で脅威を考えるのか、<b>4つの問い</b>を言える</li>
+    <li><b>データフロー図</b>を描き、<b>信頼境界</b>を引ける</li>
+    <li><b>STRIDE</b> の6分類で、脅威を<b>漏れなく</b>出せる</li>
+    <li><b>安全な設計の原則</b>8つを、具体例と結びつけられる</li>
+    <li>脅威の<b>優先度</b>を決め、対策を<b>要件と設計</b>に戻せる</li>
+  </ul>
+  <div class="key"><p>第4回の要件表の続きです。ハンズオンは<b>机上演習</b>（図と表を書く）。弱い設計書を読んで<b>問題点を見つける</b>演習もします。</p></div>
+</section>
+
+<section class="slide">
+  <h2>なぜ「設計の段階」で考えるのか</h2>
+  <div class="cols">
+    <div class="card k2"><h3>設計が決まってから気づくと</h3><ul>
+      <li>認可の置き場所が画面ごとにばらばら</li>
+      <li>データの持ち方（パスワード、個人情報）を変えにくい</li>
+      <li>作り直しで<b>費用と日程</b>が増える</li></ul></div>
+    <div class="card k3"><h3>設計の段階で気づくと</h3><ul>
+      <li>図と表の<b>修正だけ</b>で済むことが多い</li>
+      <li>「誰が・どこで・何を確かめるか」を<b>先に決められる</b></li>
+      <li>要件（第4回）と<b>テスト項目</b>（第6回以降）がつながる</li></ul></div>
+  </div>
+  <div class="key"><p><b>バグ</b>は作った後に見つけて直す。<b>設計の欠陥</b>は、直すのに仕組みごと変える。だから先に洗い出す。</p></div>
+</section>
+
+<section class="slide">
+  <h2>脅威モデリングの4つの問い</h2>
+  <div class="cols3" style="grid-template-columns:repeat(4,1fr)">
+    <div class="card k4"><h3>① 何を作る？</h3><p>システムの<b>図</b>を描く（データフロー図）</p></div>
+    <div class="card k1"><h3>② 何が起こりうる？</h3><p>脅威を<b>出す</b>（STRIDE）</p></div>
+    <div class="card k3"><h3>③ どう対処する？</h3><p>優先度を決め、<b>対策</b>を選ぶ</p></div>
+    <div class="card k2"><h3>④ 十分か？</h3><p>対策が<b>効くか</b>、漏れがないか見直す</p></div>
+  </div>
+  <ul class="tight" style="margin-top:18px">
+    <li><b>脅威モデリング</b>＝システムの図をもとに、セキュリティ上の心配ごとを洗い出すこと</li>
+    <li>一度で完璧にしない。<b>設計が変わったら、また回す</b></li>
+  </ul>
+  <p class="note">出典：Threat Modeling Manifesto と OWASP Threat Modeling Cheat Sheet の4つの問い（2026-12-29 確認）。</p>
+</section>
+
+<section class="slide">
+  <h2>①何を作る？ データフロー図の5つの部品</h2>
+  <table style="font-size:21px">
+    <tr><th style="width:22%">部品</th><th style="width:22%">この講座の色</th><th>意味とまなびストアの例</th></tr>
+    <tr><td><b>登場人物</b></td><td><span class="sw" style="background:#fff4e6;border-color:#e8590c"></span>オレンジの四角</td><td>システムの<b>外</b>にいて、こちらでは制御できない人や外部サービス（お客様、管理者、決済サービス）</td></tr>
+    <tr><td><b>処理</b></td><td><span class="sw" style="background:#e7f0ff;border-color:#2f6fde;border-radius:50%"></span>青い楕円</td><td>データを受け取り、判断し、加工するもの（Web アプリ）</td></tr>
+    <tr><td><b>保存場所</b></td><td><span class="sw" style="background:#e7f5ec;border-color:#2b8a3e"></span>緑の四角</td><td>データを置いておく所（データベース、ログ）</td></tr>
+    <tr><td><b>データの流れ</b></td><td>矢印（番号 F1…）</td><td><b>何のデータ</b>がどちらへ流れるか。ラベルに必ず書く</td></tr>
+    <tr><td><b>信頼境界</b></td><td>線の色と種類</td><td>「相手を同じようには信じられない」<b>境目</b>。次の2枚で説明</td></tr>
+  </table>
+  <p class="note">部品の呼び方は一般的なデータフロー図に合わせた。色分けはこの講座の約束。</p>
+</section>
+
+<section class="slide">
+  <h2>まなびストアのデータフロー図</h2>
+  <svg viewBox="0 0 1136 410" width="100%" height="430" role="img" aria-label="まなびストアのデータフロー図">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="16" markerHeight="16" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2433"/></marker>
+    </defs>
+    <!-- 登場人物 -->
+    <rect x="20" y="75" width="170" height="105" rx="6" fill="#fff4e6" stroke="#e8590c" stroke-width="3"/>
+    <text x="105" y="136" text-anchor="middle" font-size="24" font-weight="bold" fill="#1d2433">お客様</text>
+    <rect x="20" y="265" width="170" height="70" rx="6" fill="#fff4e6" stroke="#e8590c" stroke-width="3"/>
+    <text x="105" y="308" text-anchor="middle" font-size="24" font-weight="bold" fill="#1d2433">管理者</text>
+    <rect x="880" y="240" width="230" height="110" rx="6" fill="#fff4e6" stroke="#e8590c" stroke-width="3"/>
+    <text x="995" y="302" text-anchor="middle" font-size="24" font-weight="bold" fill="#1d2433">決済サービス</text>
+    <!-- 処理 -->
+    <ellipse cx="520" cy="200" rx="130" ry="130" fill="#e7f0ff" stroke="#2f6fde" stroke-width="3"/>
+    <text x="520" y="208" text-anchor="middle" font-size="26" font-weight="bold" fill="#1d2433">Web アプリ</text>
+    <!-- 保存場所（上下の線だけ） -->
+    <rect x="860" y="78" width="250" height="64" fill="#e7f5ec" stroke="none"/>
+    <line x1="860" y1="78" x2="1110" y2="78" stroke="#2b8a3e" stroke-width="4"/><line x1="860" y1="142" x2="1110" y2="142" stroke="#2b8a3e" stroke-width="4"/>
+    <text x="985" y="118" text-anchor="middle" font-size="24" font-weight="bold" fill="#1d2433">データベース</text>
+    <rect x="860" y="168" width="250" height="64" fill="#e7f5ec" stroke="none"/>
+    <line x1="860" y1="168" x2="1110" y2="168" stroke="#2b8a3e" stroke-width="4"/><line x1="860" y1="232" x2="1110" y2="232" stroke="#2b8a3e" stroke-width="4"/>
+    <text x="985" y="208" text-anchor="middle" font-size="24" font-weight="bold" fill="#1d2433">ログ</text>
+    <!-- B1：赤い破線 -->
+    <g stroke="#c92a2a" stroke-width="4" stroke-dasharray="14 8" fill="none" marker-end="url(#ar)">
+      <line x1="192" y1="150" x2="398" y2="150"/>
+      <line x1="429" y1="105" x2="192" y2="105"/>
+      <line x1="192" y1="300" x2="434" y2="300"/>
+    </g>
+    <!-- B2：紫の一点鎖線 -->
+    <g stroke="#7048e8" stroke-width="4" stroke-dasharray="18 6 3 6" fill="none" marker-end="url(#ar)">
+      <line x1="628" y1="270" x2="878" y2="270"/>
+      <line x1="878" y1="315" x2="579" y2="315"/>
+    </g>
+    <!-- B3：緑の点線 -->
+    <g stroke="#2b8a3e" stroke-width="4" stroke-dasharray="3 7" stroke-linecap="round" fill="none" marker-end="url(#ar)">
+      <line x1="612" y1="110" x2="858" y2="110" marker-start="url(#ar)"/>
+      <line x1="648" y1="200" x2="858" y2="200"/>
+    </g>
+    <g font-size="20" font-weight="bold" fill="#1d2433">
+      <text x="205" y="94">F2 画面・Cookie</text>
+      <text x="215" y="176">F1 ログイン・注文</text>
+      <text x="245" y="288">F3 管理操作</text>
+      <text x="690" y="98">F4 読み書き</text>
+      <text x="670" y="226">F5 操作の記録</text>
+      <text x="700" y="258">F6 決済依頼</text>
+      <text x="690" y="345">F7 結果の通知</text>
+    </g>
+    <!-- 凡例 -->
+    <g font-size="19" fill="#1d2433">
+      <line x1="20" y1="385" x2="80" y2="385" stroke="#c92a2a" stroke-width="4" stroke-dasharray="14 8"/><text x="88" y="392">B1 ネット｜自社</text>
+      <line x1="270" y1="385" x2="330" y2="385" stroke="#7048e8" stroke-width="4" stroke-dasharray="18 6 3 6"/><text x="338" y="392">B2 自社｜外部</text>
+      <line x1="510" y1="385" x2="570" y2="385" stroke="#2b8a3e" stroke-width="4" stroke-dasharray="3 7" stroke-linecap="round"/><text x="578" y="392">B3 アプリ｜保存場所</text>
+    </g>
+  </svg>
+  <p class="note">矢印の色と種類は「その流れがまたぐ信頼境界」の印。囲みは使わない。lab の DB は同じコンテナ内の SQLite ファイル。</p>
+</section>
+
+<section class="slide">
+  <h2>信頼境界：どこに引いて、何を確かめる？</h2>
+  <table style="font-size:21px">
+    <tr><th style="width:24%">境界</th><th style="width:20%">またぐ流れ</th><th>その線で確かめること</th></tr>
+    <tr><td><span style="color:#c92a2a;font-weight:bold">B1</span> ネット｜自社</td><td>F1・F2・F3</td><td><b>誰か</b>（認証）、<b>してよいか</b>（認可）、<b>入力が正しいか</b>、通信の<b>暗号化</b></td></tr>
+    <tr><td><span style="color:#7048e8;font-weight:bold">B2</span> 自社｜外部</td><td>F6・F7</td><td>相手が<b>本物か</b>、届いた結果を<b>そのまま信じない</b>（署名の確認）</td></tr>
+    <tr><td><span style="color:#2b8a3e;font-weight:bold">B3</span> アプリ｜保存場所</td><td>F4・F5</td><td>アプリに渡す<b>権限は最小</b>、保存時の<b>保護</b>、書き込みの<b>記録</b></td></tr>
+  </table>
+  <ul class="tight" style="margin-top:12px">
+    <li>B3 の理由：アプリが乗っ取られても、DB やログの<b>全部には届かせない</b>という分け目（権限を分けられる所）</li>
+    <li>引き方のコツ：<b>持ち主・権限・場所が変わる所</b>に引く。信頼境界をまたぐ流れが、<b>脅威の探し所</b></li>
+    <li>「社内だから安全」とは考えない。内側にも境界はある</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>②何が起こりうる？ STRIDE の6分類</h2>
+  <table style="font-size:21px">
+    <tr><th style="width:40%">分類</th><th style="width:16%">壊される性質</th><th>ひとことで</th></tr>
+    <tr><td><b>S</b> Spoofing（なりすまし）</td><td>認証</td><td>別の人・物のふりをする</td></tr>
+    <tr><td><b>T</b> Tampering（改ざん）</td><td>完全性</td><td>データを不正に書き換える</td></tr>
+    <tr><td><b>R</b> Repudiation（否認）</td><td>否認防止</td><td>「やっていない」と言われて、確かめられない</td></tr>
+    <tr><td><b>I</b> Information Disclosure（情報漏えい）</td><td>機密性</td><td>見せてはいけない人に見える</td></tr>
+    <tr><td><b>D</b> Denial of Service（サービス拒否）</td><td>可用性</td><td>正しい利用者が使えなくなる</td></tr>
+    <tr><td><b>E</b> Elevation of Privilege（権限昇格）</td><td>認可</td><td>許された以上のことができる</td></tr>
+  </table>
+  <p class="note">STRIDE は Microsoft が使う脅威の分類。性質の呼び方は OWASP の表（R は Accounting）に合わせ、R は日本語で「否認防止」と書く。確認日 2026-12-29。</p>
+</section>
+
+<section class="slide">
+  <h2>STRIDE をまなびストアで（1）S・T・R</h2>
+  <div class="cols3">
+    <div class="card k4"><h3>S なりすまし</h3><ul>
+      <li>他人の ID とパスワードでログインする（第2回のパスワードリスト）</li>
+      <li>決済サービスの「支払い済み」通知を偽る（F7）</li></ul>
+      <p class="mini">守る性質：<b>認証</b></p></div>
+    <div class="card k2"><h3>T 改ざん</h3><ul>
+      <li>注文の<b>価格</b>を送る前に書き換える（F1）</li>
+      <li>HTTP の通信の途中で内容を書き換える</li></ul>
+      <p class="mini">守る性質：<b>完全性</b></p></div>
+    <div class="card k5"><h3>R 否認</h3><ul>
+      <li>管理者が返金したのに、操作の記録がない（F5）</li>
+      <li>共通アカウントで、誰がやったか分からない</li></ul>
+      <p class="mini">守る性質：<b>否認防止</b></p></div>
+  </div>
+  <p class="note" style="margin-top:14px">価格の書き換えは lab の弱点（名前だけ。手口は第7回）。</p>
+</section>
+
+<section class="slide">
+  <h2>STRIDE をまなびストアで（2）I・D・E</h2>
+  <div class="cols3">
+    <div class="card k1"><h3>I 情報漏えい</h3><ul>
+      <li>他人の注文履歴が見える（IDOR：URL の番号を変えると見える。第7回）</li>
+      <li>DB が漏れ、塩なし SHA-256 から元のパスワードを割り出される（第3回）</li></ul>
+      <p class="mini">守る性質：<b>機密性</b></p></div>
+    <div class="card k3"><h3>D サービス拒否</h3><ul>
+      <li>大量のアクセスで店が止まる</li>
+      <li>他人のアカウントをわざと何度も失敗させ、<b>ロック</b>（一時的に使えなくする仕組み）させる</li></ul>
+      <p class="mini">守る性質：<b>可用性</b></p></div>
+    <div class="card k4"><h3>E 権限昇格</h3><ul>
+      <li>一般のお客様が <code>/admin</code> を開ける（F3）</li>
+      <li>DB に入り込んだ人が、アプリの強い権限を使う（F4）</li></ul>
+      <p class="mini">守る性質：<b>認可</b></p></div>
+  </div>
+  <p class="note" style="margin-top:14px">SQL インジェクション・CSRF などは、これらの<b>入口</b>になる。名前と影響だけここで知り、手口は第6・7回で扱う。</p>
+</section>
+
+<section class="slide">
+  <h2>STRIDE の使い方：図の「線」と「箱」に当てる</h2>
+  <ol>
+    <li>図の<b>流れ（F1〜F7）</b>と<b>箱</b>を1つずつ指さす</li>
+    <li>その上で、S・T・R・I・D・E を<b>1文字ずつ</b>「ここで起こる？」と問う</li>
+    <li>起こりうるなら、<b>「誰が・何をして・何が起こるか」</b>を1行で書く</li>
+  </ol>
+  <table style="font-size:21px;margin-top:10px">
+    <tr><th style="width:20%">対象</th><th style="width:12%">分類</th><th>書き方（例）</th></tr>
+    <tr><td>F6 決済依頼</td><td>T</td><td>通信の途中の人が、金額を書き換える</td></tr>
+    <tr><td>ログ</td><td>T・R</td><td>侵入者が、自分の痕跡の行を消す</td></tr>
+  </table>
+  <div class="key"><p>全部出そうとせず、<b>境界をまたぐ流れ</b>から先に。<b>6文字×主な対象</b>で、抜けが減る。</p></div>
+</section>
+
+<section class="slide">
+  <h2>安全な設計の原則（1）</h2>
+  <div class="cols">
+    <div class="card k4"><h3>最小権限</h3><p>人も部品も、<b>仕事に必要な最小限</b>の権限だけ持つ。例：閲覧だけの画面は、読み取り専用の権限で動かす</p></div>
+    <div class="card k3"><h3>多層防御</h3><p>守りを<b>複数重ねる</b>。1つ破られても次で止める。例：管理画面に<b>ログイン＋権限確認＋記録</b>（第1回）</p></div>
+  </div>
+  <div class="cols">
+    <div class="card k2"><h3>安全な初期値</h3><p>何も設定しない状態が<b>いちばん安全</b>。例：新しく作った共有フォルダは「非公開」から始める</p></div>
+    <div class="card k1"><h3>失敗したとき閉じる</h3><p>エラーや障害のとき、<b>拒否する側</b>に倒す。例：決済の確認が取れないときは、注文を確定しない</p></div>
+  </div>
+  <p class="note">最小権限・多層防御・失敗したとき閉じる・安全な初期値は OWASP Secure Product Design Cheat Sheet に、考え方の原典は Saltzer と Schroeder（1975）に記載。</p>
+</section>
+
+<section class="slide">
+  <h2>安全な設計の原則（2）</h2>
+  <div class="cols">
+    <div class="card k1"><h3>入力を信じない</h3><p>外から来るものは<b>すべて疑う</b>。検証は<b>サーバー側</b>で（画面の確認は迂回できる）。例：数量の上限は、サーバー側でも確かめる</p></div>
+    <div class="card k4"><h3>仕組みを単純に</h3><p>小さく単純なほど<b>確かめやすい</b>。例：使わない入口（URL）は作らない。判定の置き場所も<b>1か所</b>にまとめる（毎回すべてを確かめる考え方は「完全な仲介」）</p></div>
+  </div>
+  <div class="cols">
+    <div class="card k5"><h3>秘密に頼らない</h3><p>「URL を知られなければ大丈夫」は守りではない。<b>仕組みが知られても</b>守れるように。例：暗号は、方式が公開でも鍵が秘密なら守れる</p></div>
+    <div class="card k3"><h3>職務の分離</h3><p>1人で<b>最初から最後まで</b>できないようにする。例：本番データの変更は、作る人と承認する人を分ける</p></div>
+  </div>
+  <p class="note">出典：Saltzer と Schroeder（1975）の economy of mechanism（単純に）・open design（設計を秘密にしない）・separation of privilege。入力の検証：OWASP Input Validation Cheat Sheet。</p>
+</section>
+
+<section class="slide">
+  <h2>③どう対処する？ 優先度の決め方</h2>
+  <table style="font-size:21px;width:68%">
+    <tr><th>影響＼起こりやすさ</th><th>高</th><th>中</th><th>低</th></tr>
+    <tr><th>高</th><td class="hi">高</td><td class="hi">高</td><td class="mid">中</td></tr>
+    <tr><th>中</th><td class="hi">高</td><td class="mid">中</td><td class="lo">低</td></tr>
+    <tr><th>低</th><td class="mid">中</td><td class="lo">低</td><td class="lo">低</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:10px">
+    <li><b>影響</b>は第4回の格付け（機密性・完全性・可用性）から。高＝3、中＝2、低＝1 で<b>掛け算</b>し、6以上が高、3〜4が中、2以下が低（<b>この講座の仮の基準</b>）</li>
+    <li>対応は第1回の4つ：<b>低減</b>（対策する）・<b>回避</b>（やめる）・<b>移転</b>（外部へ任せる）・<b>受容</b>（理由を記録して残す）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>対策を、要件と設計に戻す</h2>
+  <div class="flow">
+    <div class="box r"><b>脅威</b>何が起こる</div><span class="arr">→</span>
+    <div class="box c"><b>対策</b>原則で考える</div><span class="arr">→</span>
+    <div class="box a"><b>要件</b>第4回の表へ<br>R-ID を付ける</div><span class="arr">→</span>
+    <div class="box b"><b>設計</b>図・設計書に反映</div><span class="arr">→</span>
+    <div class="box d"><b>確認</b>テスト・診断</div>
+  </div>
+  <table style="font-size:20px">
+    <tr><th style="width:24%">脅威</th><th style="width:30%">対策（原則）</th><th>要件にすると</th></tr>
+    <tr><td>他人の注文履歴が見える（I）</td><td>本人かどうかを、毎回サーバー側で確かめる（入力を信じない）</td><td>URL の番号を変えても、本人の分しか出ない。別ユーザーでテスト</td></tr>
+    <tr><td>通信の途中の書き換え（T）</td><td>通信の暗号化（多層防御）</td><td>HTTP でつなぐと、HTTPS へ移る。301 か 308 で確認</td></tr>
+  </table>
+  <div class="key"><p>対策を<b>「確かめられる要件」</b>に戻さないと、設計に入らず、テストもされない。</p></div>
+</section>
+
+<section class="slide">
+  <h2>④十分か？ 設計レビューの観点</h2>
+  <div class="cols">
+    <div class="card k4"><h3>図を見て</h3><ul>
+      <li>流れ・保存場所に<b>抜け</b>はないか</li>
+      <li>境界をまたぐ流れに、<b>認証・認可・検証</b>があるか</li>
+      <li>外部サービスの結果を<b>信じすぎて</b>いないか</li></ul></div>
+    <div class="card k1"><h3>原則に照らして</h3><ul>
+      <li>権限は<b>最小</b>か。初期値は<b>安全</b>か</li>
+      <li>失敗したとき<b>開いて</b>いないか</li>
+      <li>1か所の失敗で<b>全部</b>破られないか</li>
+      <li><b>誰が</b>やったか記録が残るか</li></ul></div>
+  </div>
+  <div class="key"><p>レビューは<b>図と設計書を読む人</b>が行う。「作った本人」だけだと、気づきにくい。</p></div>
+</section>
+
+<section class="slide">
+  <h2>まとめ：今日の持ち帰り</h2>
+  <ul>
+    <li>設計の段階で<b>4つの問い</b>（何を作る・何が起こる・どうする・十分か）を回す</li>
+    <li><b>データフロー図</b>に信頼境界を引き、境界をまたぐ流れを重点的に見る</li>
+    <li><b>STRIDE</b>＝なりすまし・改ざん・否認・情報漏えい・サービス拒否・権限昇格</li>
+    <li>原則：最小権限・多層防御・安全な初期値・閉じる・入力を信じない・単純・秘密に頼らない・職務の分離</li>
+    <li>優先度＝<b>影響×起こりやすさ</b>。対策は<b>要件</b>に戻して確かめられる形にする</li>
+  </ul>
+  <div class="key"><p>次はハンズオン（机上演習、必須だけで約76分）。図の穴埋め → 境界 → STRIDE → 優先度 → 設計レビュー。第6・7回で、ここで出した脅威の<b>実際の手口</b>を試します。</p></div>
+</section>
+
+<section class="slide">
+  <h2>出典と確認日（すべて 2026-12-29 に確認）</h2>
+  <table style="font-size:20px">
+    <tr><th style="width:36%">資料</th><th>この回で使った所</th></tr>
+    <tr><td>Threat Modeling Manifesto／OWASP Threat Modeling Cheat Sheet</td><td>4つの問い、図の部品、STRIDE と性質の対応表</td></tr>
+    <tr><td>Microsoft Learn「Threats – Microsoft Threat Modeling Tool」（2026-03-04 更新）</td><td>STRIDE 6分類の説明</td></tr>
+    <tr><td>OWASP Secure Product Design Cheat Sheet</td><td>最小権限・多層防御・失敗したとき安全・安全な初期値・職務の分離</td></tr>
+    <tr><td>Saltzer／Schroeder（1975）MIT 掲載版</td><td>単純に・設計を秘密にしない・最小権限・安全な初期値</td></tr>
+    <tr><td>OWASP Input Validation Cheat Sheet</td><td>検証はサーバー側でも行う</td></tr>
+  </table>
+  <p class="note">架空の設計書・数値・優先度の基準はこの講座の例で、公式の基準ではありません。OWASP の各ページは版・日付が表示されず、確認日で記録。</p>
+</section>
+
+</div>
+<script src="assets/deck.js"></script>
+</body></html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第9回 サーバーとクラウドの守り</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.cols3 .card h3,.cols .card h3{margin-bottom:6px}
+.cols3 .card li,.cols .card li,.cols3 .card p,.cols .card p{font-size:21px;line-height:1.5;margin:3px 0}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}.k4 h3{color:#2f6fde}.k5 h3{color:#7048e8}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}.k4{border-top:6px solid #2f6fde}.k5{border-top:6px solid #7048e8}
+.tight li{font-size:21px;margin:2px 0}
+pre{font-size:20px;margin:6px 0}
+.warn{background:#ffe8e8;border-left:6px solid #c92a2a;padding:14px 20px;border-radius:6px}
+.warn p{margin:4px 0;font-size:22px}
+.flow .box.a{background:#e7f0ff;border-color:#2f6fde}.flow .box.b{background:#e7f5ec;border-color:#2b8a3e}.flow .box.c{background:#fff4e6;border-color:#e8590c}.flow .box.r{background:#ffe8e8;border-color:#c92a2a}
+.flow .box{font-size:20px;min-width:0;flex:1}.flow .box b{font-size:21px}
+.cols{flex:none}
+.fl th,.fl td{font-size:20px;padding:7px 10px}
+.band{padding:12px 18px;border-radius:8px;font-size:21px;margin:5px 0;color:#fff}
+.band.v{background:#868e96}.band.u{background:#2f6fde}.band.y{background:#2b8a3e}.band.n{background:#e8590c}
+.tw{display:flex;gap:18px}.tw>div{flex:1}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第9回</span>
+  <h1>サーバーとクラウドの守り</h1>
+  <p>要塞化・ファイアウォール・SSH の鍵<br>責任共有・IAM の最小権限・公開設定のミス</p>
+</section>
+
+<section class="slide">
+  <h2>最初に：練習の約束</h2>
+  <div class="warn">
+    <p>触るのは、<b>自分のPCの中の練習用サーバー</b>だけです。</p>
+    <p><b>許可のない相手のサーバーに接続を試したり、ポートを調べたりすると、不正アクセス禁止法などに触れるおそれがあります。</b></p>
+  </div>
+  <ul style="margin-top:18px">
+    <li>練習用サーバーは<b>ネットワークなし・ポート公開なし・PC のフォルダ共有なし</b>。SSH の練習も入れ物の<b>中の自分自身</b>だけ</li>
+    <li>練習用の鍵は入れ物の中で作る。<b>本物の SSH 鍵やPCのファイアウォールには触らない</b></li>
+    <li><b>クラウド（AWS など）には接続しません</b>。アカウントも不要。<b>架空の設定例を読む</b>だけです</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>今日のゴールと流れ</h2>
+  <ul>
+    <li>サーバーの<b>弱い設定を点検し、直して、再点検</b>できる</li>
+    <li>ファイアウォール：<b>既定は拒否、必要な分だけ許可</b></li>
+    <li>SSH は<b>鍵ログイン</b>。クラウドは<b>誰の担当か</b>と<b>広すぎる許可・公開ミス</b>を読んで見つける</li>
+  </ul>
+  <div class="flow">
+    <div class="box a"><b>① 点検する</b>いまの状態を見る</div><div class="arr">→</div>
+    <div class="box c"><b>② 直す</b>減らす・絞る</div><div class="arr">→</div>
+    <div class="box b"><b>③ 再点検</b>直ったか確かめる</div>
+  </div>
+  <div class="key"><p>直したつもりで終わらない。<b>再点検</b>までが1セット。ハンズオンは必須だけで約65分です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>要塞化（ハードニング）：3つを減らす</h2>
+  <div class="cols3" style="flex:none">
+    <div class="card k1"><h3>① サービス・ポート</h3><ul><li>使わないものは<b>止める</b></li><li>使うものも<b>必要な相手だけ</b>に</li></ul></div>
+    <div class="card k2"><h3>② 権限</h3><ul><li>秘密のファイルは<b>持ち主だけ</b></li><li>ログインは<b>必要な人・方法だけ</b></li></ul></div>
+    <div class="card k4"><h3>③ 設定</h3><ul><li><b>初期値のまま</b>出さない</li><li><b>公開された基準</b>で抜けを減らす</li></ul></div>
+  </div>
+  <ul style="margin-top:18px" class="tight">
+    <li><b>攻められる場所（攻撃面）を小さく</b>するのが目的。多層防御（第1回）の「サーバーの層」</li>
+    <li>減らしすぎて、<b>必要なものまで止めない</b>ことも大切</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>ポート：「誰に向けて」待ち受けるか</h2>
+<pre>0.0.0.0:8080     <span class="c"># 全部のアドレスから受ける（外から届く）</span>
+127.0.0.1:9000   <span class="c"># このサーバーの中からだけ受ける</span></pre>
+  <ul class="tight">
+    <li><b>ポート</b>＝サーバーの窓口の番号。サービスは番号ごとに待ち受ける</li>
+    <li>点検の問い：<b>① 本当に使っているか ② 誰から届く必要があるか</b></li>
+    <li><b>使っていない</b>→止める　／　<b>中だけで使う</b>→ <code>127.0.0.1</code> に絞る　／　<b>公開が仕事</b>→全体に（さらに FW で絞る）</li>
+    <li>管理画面・データベースの窓口が、<b>外に向いたまま</b>になるミスが多い</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>ファイルの権限の読み方</h2>
+<pre>-rw-r-----  1  app  app  …  data.db</pre>
+  <div class="perm">
+    <div><b class="p0">-</b><small>種類</small></div><div class="sep"></div>
+    <div><b class="p1">rw-</b><small>持ち主</small></div>
+    <div><b class="p2">r--</b><small>グループ</small></div>
+    <div><b class="p3">---</b><small>それ以外</small></div>
+  </div>
+  <ul class="tight">
+    <li><code>r</code>＝読める　<code>w</code>＝書き換えられる　<code>x</code>＝実行できる。数字では <code>640</code>（読み4・書き2・実行1 の足し算）</li>
+    <li>秘密（パスワードの入った設定）は<b>持ち主だけ（600）</b>。<b>「それ以外」に <code>w</code> が付く（誰でも書き換えられる）</b>状態は避ける</li>
+    <li>サービスは<b>必要最小限の権限のユーザー</b>で動かす（root で動かさない）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>ファイアウォール：既定は拒否</h2>
+  <div class="tw">
+    <div class="card k1"><h3>弱い：既定が「通す」</h3><ul><li>書いていない通信は<b>通る</b></li><li>許可の規則を並べても<b>閉じる効果がない</b></li><li>気づかない窓口が開いたまま</li></ul></div>
+    <div class="card k3"><h3>基本：既定が「捨てる」</h3><ul><li>書いていない通信は<b>捨てる</b></li><li>必要な通信を<b>1つずつ</b>許可</li><li>許可には<b>理由と相手の範囲</b></li></ul></div>
+  </div>
+  <div class="flow">
+    <div class="box c"><b>外からの通信</b>各ポートへ</div><div class="arr">→</div>
+    <div class="box a"><b>FW</b>許可の規則に合うものだけ通す</div><div class="arr">→</div>
+    <div class="box b"><b>サーバー</b>サービスが待ち受け</div>
+  </div>
+  <div class="key"><p>FW は<b>通す通信を絞る</b>道具。通した先のサービスの設定が弱ければ防げない。<b>FW と要塞化は両方</b>必要です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>FW の規則の読み方（架空の例）</h2>
+<pre>:INPUT DROP [0:0]
+-A INPUT -p tcp -s 192.0.2.0/24 --dport 5432 -j ACCEPT</pre>
+  <ul class="tight">
+    <li><code>:INPUT DROP</code>＝<b>入ってくる通信の既定</b>は捨てる</li>
+    <li><code>-A INPUT -p tcp</code>＝入ってくる tcp の通信。<code>--dport 5432</code>＝<b>宛先ポート</b>（PostgreSQL＝データベース）。<code>-j ACCEPT</code>＝<b>通す</b></li>
+    <li><code>-s 192.0.2.0/24</code>＝<b>その範囲の相手だけ</b>（<code>/24</code> は範囲の広さ。<code>/0</code> なら全世界）。<b>付かなければ全員</b></li>
+    <li><code>iptables</code> の規則は<b>上から順</b>に見て、最初に当てはまったもので決まる。<b>AWS のセキュリティグループは許可だけで、順番なし</b></li>
+    <li>練習では、規則を<b>適用せず読むだけ</b>（適用には特別な権限が要る）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>SSH：パスワードより鍵</h2>
+  <div class="flow">
+    <div class="box a"><b>自分のPC</b>秘密鍵（人に渡さない）</div><div class="arr">→</div>
+    <div class="box c"><b>接続</b>「この鍵を持っている」と証明</div><div class="arr">→</div>
+    <div class="box b"><b>サーバー</b>公開鍵を登録済み<br><small>authorized_keys</small></div>
+  </div>
+  <ul class="tight">
+    <li><b>公開鍵</b>はサーバーに置いてよい。<b>秘密鍵</b>は漏らさない（権限 600・パスフレーズ＝鍵を使うときの合言葉を付ける）</li>
+    <li>パスワードは<b>総当たり・使い回し</b>で破られやすい。鍵なら、推測では入れない</li>
+    <li>初めて接続するときは、表示された<b>指紋</b>が正しいか確かめる</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>sshd_config：見る設定</h2>
+  <table class="fl">
+    <tr><th style="width:36%">キー</th><th>意味</th><th style="width:16%">目安</th></tr>
+    <tr><td><code>PermitRootLogin</code></td><td>root で直接ログインしてよいか</td><td>no</td></tr>
+    <tr><td><code>PasswordAuthentication</code></td><td>パスワードでのログインを許すか</td><td>no</td></tr>
+    <tr><td><code>KbdInteractiveAuthentication</code></td><td>対話式の認証（パスワードを聞く別の入口になりうる）</td><td>no</td></tr>
+    <tr><td><code>PermitEmptyPasswords</code></td><td>空のパスワードを許すか</td><td>no</td></tr>
+    <tr><td><code>X11Forwarding</code></td><td>画面の転送（使わないなら不要）</td><td>no</td></tr>
+  </table>
+  <p class="note">既定値は版で違う。<code>sshd -T</code> で<b>実際に効く値</b>を見る。パスワードを止めるときは、<b>上の2つとも</b>確かめる。</p>
+</section>
+
+<section class="slide">
+  <h2>SSH を固める順番</h2>
+  <div class="flow">
+    <div class="box a"><b>① 鍵を作る</b></div><div class="arr">→</div>
+    <div class="box a"><b>② 公開鍵を登録</b></div><div class="arr">→</div>
+    <div class="box b"><b>③ 鍵で確認</b></div><div class="arr">→</div>
+    <div class="box c"><b>④ パスワード停止</b></div><div class="arr">→</div>
+    <div class="box b"><b>⑤ 再確認</b></div>
+  </div>
+  <ul class="tight">
+    <li><b>③の前に④をすると、自分も入れなくなる</b>（締め出し）。確認が済むまで、<b>いまの接続は切らない</b></li>
+    <li>設定は<b>再起動して</b>初めて効く。再起動を忘れると、<b>設定は直っても実際は弱いまま</b>。変えたら<b>動きも確かめる</b></li>
+    <li>接続元は FW やセキュリティグループでも<b>絞る</b>（多層防御）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>クラウドの責任共有モデル：型で担当が変わる</h2>
+  <table class="fl">
+    <tr><th style="width:42%">項目</th><th>EC2 型（サーバーを借りる）</th><th>S3 型（置き場）</th></tr>
+    <tr><td>データ</td><td style="background:#fff4e6"><b>お客さま</b></td><td style="background:#fff4e6"><b>お客さま</b></td></tr>
+    <tr><td>公開・権限の設定（IAM・FW）</td><td style="background:#fff4e6"><b>お客さま</b></td><td style="background:#fff4e6"><b>お客さま</b></td></tr>
+    <tr><td>OS の更新</td><td style="background:#fff4e6"><b>お客さま</b></td><td style="background:#e7f0ff">（OS はない）</td></tr>
+    <tr><td>仮想化・機器</td><td style="background:#e7f0ff">事業者</td><td style="background:#e7f0ff">事業者</td></tr>
+    <tr><td>建物・電源</td><td style="background:#e7f0ff">事業者</td><td style="background:#e7f0ff">事業者</td></tr>
+  </table>
+  <p class="note"><b style="color:#e8590c">橙＝お客さま</b>／<b style="color:#2f6fde">青＝事業者</b>。事業者は<b>クラウド「の」安全</b>、お客さまは<b>クラウド「の中の」安全</b>。EC2 は AWS で借りる仮想のサーバー。</p>
+</section>
+
+<section class="slide">
+  <h2>責任共有：設定ミスは誰のもの？</h2>
+  <table class="fl">
+    <tr><th>起きたこと</th><th style="width:34%">事業者が防げる？</th></tr>
+    <tr><td>データセンターの電源が落ちた</td><td>事業者の担当</td></tr>
+    <tr><td>置き場を<b>公開設定</b>にして顧客データが見えた</td><td>お客さまの設定</td></tr>
+    <tr><td>管理用ポートを<b>全開放</b>して乗っ取られた</td><td>お客さまの設定</td></tr>
+    <tr><td>古い OS を更新せず、弱点を突かれた（借りた型）</td><td>お客さまの担当</td></tr>
+  </table>
+  <div class="key"><p><b>事業者は、設定の間違いまでは防げません。</b>公開設定・権限の設定ミスは、事故のよくある原因の1つです。</p></div>
+</section>
+
+<section class="slide">
+  <h2>IAM ポリシーの読み方（架空の例）</h2>
+<pre>{ "Effect": "Allow",
+  "Action": ["s3:GetObject"],
+  "Resource": ["arn:aws:s3:::example-photos/*"] }</pre>
+  <ul class="tight">
+    <li><b>Effect</b>＝許可か拒否か　<b>Action</b>＝<b>何を</b>してよいか　<b>Resource</b>＝<b>どれに</b>対して</li>
+    <li><code>s3:GetObject</code>＝S3 のファイルを<b>読む</b>。<code>*</code> は「なんでも」。<code>s3:*</code>＝S3 の操作<b>ぜんぶ</b></li>
+    <li><code>arn:…</code>＝対象の住所（ARN）。<code>example-photos/*</code>＝その置き場の中のファイルぜんぶ</li>
+    <li>アカウント ID <code>123456789012</code>・<code>example</code> は文書用の架空の値</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>最小権限：仕事に要る分だけ</h2>
+  <div class="tw">
+    <div class="card k1"><h3>広い許可</h3><ul><li>Action が <code>*</code> や <code>…:*</code></li><li>Resource が <code>*</code>（すべて）</li><li>「あとで絞る」のまま</li></ul></div>
+    <div class="card k3"><h3>絞った許可</h3><ul><li>必要な <b>Action だけ</b></li><li>必要な <b>Resource だけ</b></li><li>権限の管理（<code>iam:</code>）は<b>普段は付けない</b></li></ul></div>
+  </div>
+  <ul class="tight" style="margin-top:14px">
+    <li>公式資料の考え方：出発点は広くてもよいが、<b>そのままにしない</b>。使い方がわかったら<b>使った分だけに絞り</b>、<b>使っていない権限は定期的に見直す</b></li>
+    <li>人の権限は<b>一時的な認証情報</b>（長期の鍵を配らない）・<b>MFA</b>（第3回）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>公開設定のミス：よくある3つ</h2>
+  <div class="cols3" style="flex:none">
+    <div class="card k1"><h3>保存場所の公開</h3><p>置き場（S3 など）を<b>誰でも読める・書ける</b>設定にして、情報が見えてしまう</p></div>
+    <div class="card k2"><h3>管理用ポートの全開放</h3><p>SSH・リモートデスクトップ・データベースを <b>0.0.0.0/0</b>（全世界）に開ける</p></div>
+    <div class="card k4"><h3>広すぎる許可</h3><p><b>*</b> を使った IAM の許可。乗っ取られたときの<b>被害が全体に及ぶ</b></p></div>
+  </div>
+  <ul style="margin-top:16px" class="tight">
+    <li>原因の多くは<b>「とりあえず動かすため」の設定が残ったまま</b></li>
+    <li>対策：<b>公開してよいものだけ公開</b>／作ったあとに<b>設定を点検</b>する習慣</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>設定の「だれに」を読む（架空の例）</h2>
+<pre>"Principal": "*"                          <span class="c"># だれでも（インターネット全体）</span>
+"Principal": {"AWS": "arn:aws:iam::123456789012:role/app"}  <span class="c"># 特定の役割だけ</span>
+"CidrIp": "0.0.0.0/0"                     <span class="c"># 全世界（IPv4）</span>
+"CidrIpv6": "::/0"                        <span class="c"># 全世界（IPv6）</span>
+"CidrIp": "192.0.2.0/24"                  <span class="c"># 文書用の例の範囲</span></pre>
+  <ul class="tight">
+    <li>公開設定を読むときの問い：<b>① だれに ② どの操作を ③ どの範囲に</b></li>
+    <li>S3 の<b>パブリックアクセスのブロック</b>が有効なら、公開になるポリシーは<b>設定自体が拒否</b>される。<b>無効なバケット</b>では、<code>"*"</code> のポリシーが事故になる</li>
+    <li>443（公開サイト）を全世界に開けるのは普通。<b>管理用・データ用</b>は絞る</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>点検の心得：基準を使い、道具に頼りすぎない</h2>
+  <ul>
+    <li><b>公開された基準</b>を使う：CIS Benchmarks（OS・クラウドごとの推奨設定）、NIST SP 800-123（サーバーの一般的な守り方。2008年）</li>
+    <li>点検の道具は<b>決まった書き方しか見ない</b>。<b>指摘ゼロ＝安全</b>ではない（第8回と同じ）</li>
+    <li>直したら<b>再点検</b>。設定は<b>変わっていく</b>ので、<b>定期的に</b>見直す</li>
+    <li>変更は<b>記録</b>する（だれが・いつ・なぜ）。ログの見方は次回（第10回）</li>
+  </ul>
+  <div class="key"><p>この回で見た点検：<b>窓口（ポート・公開設定）／入口（SSH・権限）／秘密と権限</b>。</p></div>
+</section>
+
+<section class="slide">
+  <h2>まとめ</h2>
+  <ul class="tight">
+    <li><b>要塞化</b>＝サービス・ポート・権限・設定を減らす。<b>点検 → 直す → 再点検</b></li>
+    <li><b>FW</b>は既定を拒否。許可は<b>ポートと相手を絞って</b>1つずつ</li>
+    <li><b>SSH</b>は鍵ログイン。<b>鍵を登録して確認してから</b>パスワードを止める</li>
+    <li><b>責任共有</b>：基盤は事業者、<b>設定・データ・権限は自分</b>。設定ミスは防いでもらえない</li>
+    <li><b>IAM</b>は最小権限。<b>公開設定</b>は「だれに・何を・どの範囲に」を読む</li>
+  </ul>
+  <div class="key"><p>次回（第10回）：ログと監視。今日の手順書は<b>必須だけで約65分</b>です（スライド約35分と合わせて約1時間40分。休憩をはさむか、2回に分けて）。</p></div>
+</section>
+
+<section class="slide">
+  <h2>出典（確認日：2026-12-29）</h2>
+  <table style="font-size:19px">
+    <tr><th style="width:38%">資料</th><th>この回で使った所</th></tr>
+    <tr><td>OpenSSH sshd_config(5)</td><td>PasswordAuthentication・PermitRootLogin などの既定値</td></tr>
+    <tr><td>AWS 責任共有モデル（公式ページ）</td><td>事業者は基盤、お客さまは設定・データ・権限</td></tr>
+    <tr><td>AWS IAM ベストプラクティス</td><td>最小権限・一時的な認証情報・MFA・不要な権限の見直し</td></tr>
+    <tr><td>AWS S3 パブリックアクセスのブロック</td><td>新しいバケットは既定で非公開／設定で公開できる</td></tr>
+    <tr><td>AWS セキュリティグループ</td><td>22 や 3389 は特定の範囲だけ・大きなポート範囲を開けない</td></tr>
+    <tr><td>NIST SP 800-123（2008年7月・確定版）／CIS Benchmarks</td><td>サーバーの守りの指針／設定の推奨集。新しい版・無料で使えるかは、公式ページで確かめる</td></tr>
+  </table>
+  <p class="note">設定例のアカウント ID・ドメイン・IP はすべて架空（文書用の値）です。</p>
+</section>
+
+</div>
+<script src="assets/deck.js"></script>
+</body></html>

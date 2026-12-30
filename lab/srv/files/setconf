@@ -1,0 +1,9 @@
+#!/bin/bash
+# 設定ファイルの「キー 値」の行を書き換える（なければ末尾に足す。キーの大文字小文字は区別しない）。使い方: setconf ファイル キー 値
+f=$1; k=$2; v=$3
+[ -n "$f" ] && [ -n "$k" ] && [ -n "$v" ] || { echo "使い方: setconf ファイル キー 値"; exit 1; }
+if grep -qiE "^$k[[:space:]]" "$f"; then
+  sed -i -E "s/^$k[[:space:]].*/$k $v/I" "$f"; echo "$f：$k を $v にしました"
+else
+  echo "$k $v" >> "$f"; echo "$f：$k の行がなかったので、末尾に「$k $v」を足しました"
+fi

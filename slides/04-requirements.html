@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第4回 セキュリティ要件の決め方</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.mini{font-size:21px!important;line-height:1.5!important}
+.cols3 .card h3{margin-bottom:6px}
+.cols3 .card li,.cols .card li{font-size:21px;line-height:1.5}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}.k4 h3{color:#2f6fde}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}.k4{border-top:6px solid #2f6fde}
+.tight li{font-size:21px;margin:2px 0}
+.flow .box.a{background:#e7f0ff;border-color:#2f6fde}.flow .box.b{background:#e7f5ec;border-color:#2b8a3e}.flow .box.c{background:#fff4e6;border-color:#e8590c}.flow .box.d{background:#f3ecff;border-color:#7048e8}.flow .box.r{background:#ffe8e8;border-color:#c92a2a}
+.flow .box{font-size:20px}.flow .box b{font-size:21px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:6px 0 14px}
+.chips .card{padding:12px 16px}.chips .card h3{font-size:21px;margin-bottom:4px}
+.chips .card li{font-size:20px;margin:1px 0;line-height:1.4}
+td.y{color:#2b8a3e;font-weight:bold}td.n{color:#c92a2a;font-weight:bold}
+.big{font-size:26px!important}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第4回</span>
+  <h1>セキュリティ要件の決め方<br>「どこまで守るか」を最初に決める</h1>
+  <p>非機能要求グレード／情報の格付け／個人情報保護法の要点／確かめられる要件／受け入れ条件</p>
+</section>
+
+<section class="slide">
+  <h2>今日のゴール</h2>
+  <ul>
+    <li><b>機能要件</b>と<b>非機能要件</b>の違い、セキュリティ要件を<b>後から足すと困る理由</b>を言える</li>
+    <li>IPA <b>非機能要求グレード</b>の大項目と、セキュリティの項目を知る</li>
+    <li>情報を<b>機密性・完全性・可用性</b>で格付けし、守る水準を<b>バランス</b>で決められる</li>
+    <li><b>個人情報保護法</b>の要点（個人情報・安全管理措置・漏えい時の報告）がわかる</li>
+    <li>あいまいな要件を<b>確かめられる要件</b>に書き直し、後の工程へつなげられる</li>
+  </ul>
+  <div class="key"><p>ハンズオンは<b>机上演習</b>（表を書く）。まなびストアで、第3回までに見た弱点が<b>どの要件で防げたか</b>を結びつけます。</p></div>
+</section>
+
+<section class="slide">
+  <h2>要件とは？ 機能要件と非機能要件</h2>
+  <div class="cols">
+    <div class="card k4"><h3>機能要件：何をするか</h3><ul>
+      <li>商品を検索できる</li>
+      <li>カートに入れて注文できる</li>
+      <li>注文履歴を見られる</li></ul>
+      <p class="mini">画面や動きとして<b>見える</b>。なくなると「できない」</p></div>
+    <div class="card k2"><h3>非機能要件：どんな品質か</h3><ul>
+      <li>速さ・止まりにくさ</li>
+      <li><b>安全さ</b>（誰が見られるか、不正に気づけるか）</li>
+      <li>運用しやすさ、移行のしやすさ</li></ul>
+      <p class="mini">普段は<b>見えない</b>。足りないと「事故のとき」に気づく</p></div>
+  </div>
+  <div class="key"><p><b>要件</b>＝作る前に、<b>発注側（使う人）と開発側</b>が「何を作る・どこまで守る」を書いて合意するもの。非機能は<b>数字と条件</b>で書かないと確かめられない。</p></div>
+</section>
+
+<section class="slide">
+  <h2>セキュリティ要件を後から足すと、何が困る？</h2>
+  <ul>
+    <li><b>作り直しが大きい</b>：ログに誰が何をしたか残していないと、後から追加は全画面に手が入る</li>
+    <li><b>データを変えにくい</b>：保存済みのパスワードや個人情報の持ち方は、動き出すと変更が大変（第3回の塩なし SHA-256）</li>
+    <li><b>費用と日程が読めない</b>：「万全に」では見積もれず、納品直前に議論になる</li>
+    <li><b>誰の仕事か決まらない</b>：開発・運用・保守の分担が曖昧で、穴が残る</li>
+    <li><b>事故の後で決めることになる</b>：法律上の報告や説明に間に合わない</li>
+  </ul>
+  <div class="key"><p>だから<b>最初の要件づくり</b>で、守る対象と水準を<b>書いて合意</b>しておく。</p></div>
+</section>
+
+<section class="slide">
+  <h2>IPA「非機能要求グレード」：6つの大項目</h2>
+  <div class="flow">
+    <div class="box a"><b>可用性</b>止まりにくさ</div>
+    <div class="box a"><b>性能・拡張性</b>速さ・増やせる</div>
+    <div class="box a"><b>運用保守性</b>運用の手間</div>
+    <div class="box c"><b>移行性</b>引っ越し</div>
+    <div class="box r"><b>セキュリティ</b>守り</div>
+    <div class="box d"><b>システム環境・<br>エコロジー</b>設置・省エネ</div>
+  </div>
+  <ul>
+    <li>非機能要件を<b>漏れなく話し合う</b>ための整理表。<b>6大項目・35中項目・118小項目・238メトリクス</b>（指標）</li>
+    <li>各指標に<b>レベル</b>（段階）があり、発注側と開発側で<b>合意する</b>使い方</li>
+    <li>セキュリティだけでなく、<b>可用性・運用保守性</b>もセキュリティに深く関係する</li>
+  </ul>
+  <p class="note">IPA 実践セミナー資料（2017-11-21）の17ページの図で確認。資料により「運用・保守性」とも書く。</p>
+</section>
+
+<section class="slide">
+  <h2>セキュリティの中項目（11個）</h2>
+  <div class="chips">
+    <div class="card k4"><h3>決める・見積もる（4）</h3><ul>
+      <li>前提条件・制約条件</li><li>セキュリティリスク分析</li><li>セキュリティリスク管理</li><li>セキュリティ診断</li></ul></div>
+    <div class="card k3"><h3>守る（5）</h3><ul>
+      <li>アクセス・利用制限</li><li>データの秘匿</li><li>ネットワーク対策</li><li>マルウェア対策</li><li>Web対策</li></ul></div>
+    <div class="card k1"><h3>気づく・対応する（2）</h3><ul>
+      <li>不正追跡・監視</li><li>セキュリティインシデント対応／復旧</li></ul></div>
+  </div>
+  <p class="mini" style="margin:0 0 8px">4＋5＋2＝<b>11個</b>（「インシデント対応／復旧」で1つの項目）。この講座との対応：アクセス・利用制限＝第5・7回、データの秘匿＝第3回、Web対策＝第6・7回、診断＝第8回、不正追跡・監視＝第10回、インシデント＝第12回。</p>
+  <p class="note">出典は IPA が公開した PDF 資料の図。グレード表の本体は IPA のページで確かめてください。</p>
+</section>
+
+<section class="slide">
+  <h2>第1回の「第4回で確認」の答え</h2>
+  <div class="cols">
+    <div class="card k4"><h3>Q. 大項目の名前は？</h3>
+      <p class="mini"><b>可用性／性能・拡張性／運用保守性／移行性／セキュリティ／システム環境・エコロジー</b></p>
+      <p class="mini">資料によって「環境・エコロジー」と短く書かれることもある（呼び方の違い）。</p></div>
+    <div class="card k1"><h3>Q. セキュリティの中身は？</h3>
+      <p class="mini"><b>11の中項目</b>。リスク分析・アクセス制限・データの秘匿・不正追跡・インシデント対応など、<b>この講座の全体</b>とほぼ重なる。</p></div>
+  </div>
+  <div class="key"><p>この表は<b>チェック漏れを減らす道具</b>。全部を最高にする必要はなく、<b>どのレベルにするか</b>を決めるのが要件づくり。</p></div>
+</section>
+
+<section class="slide">
+  <h2>情報の格付け：3つの目で重要度をつける</h2>
+  <table>
+    <tr><th style="width:24%">情報（例）</th><th style="width:16%">機密性</th><th style="width:16%">完全性</th><th style="width:16%">可用性</th><th>理由</th></tr>
+    <tr><td>社員の給与表</td><td class="n">高</td><td class="n">高</td><td>中</td><td>漏れると大問題。誤りは支払いの誤り</td></tr>
+    <tr><td>社内ニュース</td><td>低</td><td>低</td><td>低</td><td>見られても困らない</td></tr>
+    <tr><td>社内の会議室予約表</td><td>低</td><td>中</td><td>中</td><td>書き換わると二重予約</td></tr>
+  </table>
+  <ul class="tight">
+    <li>情報ごとに、<b>漏れたら（C）／変わったら（I）／使えなくなったら（A）</b>どれだけ困るかを高・中・低で決める</li>
+    <li>高いものほど、<b>アクセス制限・暗号化・ログ・バックアップ</b>の水準を上げる</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>守る水準は、費用・使いやすさとのバランスで決める</h2>
+  <div class="flow">
+    <div class="box r"><b>守りを強く</b>制限・確認を増やす</div><span class="arr">⇄</span>
+    <div class="box a"><b>費用・手間・使いやすさ</b>お金・人・待ち時間</div>
+  </div>
+  <ul>
+    <li>格付けが<b>高い</b>情報には手厚く、<b>低い</b>情報には軽く。全部を最高にすると<b>お金と使いにくさ</b>が増える</li>
+    <li>決める手がかり：<b>被害の大きさ</b>（金額・人数・信用）×<b>起きやすさ</b>（第1回のリスク）</li>
+    <li>残るリスクは<b>消さずに、誰が了承したか書く</b>（「保有する」と決めて記録）</li>
+    <li>例：管理画面は<b>多要素認証を必須</b>（影響大）。商品一覧は<b>誰でも閲覧可</b>（影響小）</li>
+  </ul>
+  <div class="key"><p>「高く」は簡単、「<b>なぜそこまで</b>」を説明できることが大切。</p></div>
+</section>
+
+<section class="slide">
+  <h2>個人情報保護法の要点①：個人情報とは</h2>
+  <ul>
+    <li><b>個人情報</b>：生きている個人の情報で、<b>特定の個人を識別できるもの</b>（氏名・生年月日など。ほかの情報と<b>容易に照合</b>して識別できるものも含む）</li>
+    <li><b>個人識別符号</b>を含むものも個人情報（指紋など身体の特徴のデータ、マイナンバーなど割り当てられた番号）</li>
+    <li><b>要配慮個人情報</b>：人種・信条・病歴・犯罪の経歴など、差別や不利益につながりやすい情報。特に配慮する</li>
+    <li>メールアドレスや注文履歴も、<b>特定の個人に結びつけば個人情報</b>になりうる（個別の判断は専門家に）</li>
+  </ul>
+  <div class="key"><p>まなびストアのお客様情報（氏名・住所・メール・注文履歴）は<b>個人情報として扱う</b>前提で要件を書く。</p></div>
+  <p class="note">e-Gov 法令検索「個人情報の保護に関する法律」第2条（2026-11-02 施行版、確認日 2026-12-29）。</p>
+</section>
+
+<section class="slide">
+  <h2>個人情報保護法の要点②：安全管理措置と漏えい報告</h2>
+  <div class="cols">
+    <div class="card k3"><h3>安全管理措置（第23条）</h3>
+      <p class="mini">事業者は、扱う個人データの<b>漏えい・滅失・毀損</b>を防ぎ、<b>必要かつ適切な措置</b>を講じる義務がある。</p>
+      <p class="mini">「何をすれば適切か」は、<b>ガイドライン</b>に例がある。ここが<b>セキュリティ要件</b>につながる。</p></div>
+    <div class="card k1"><h3>漏えい等の報告（第26条）</h3>
+      <p class="mini">個人の権利利益を害するおそれが大きい事態は、<b>委員会へ報告</b>と<b>本人へ通知</b>が必要（細目は委員会規則）。</p>
+      <p class="mini">委員会の案内：<b>速報</b>は条文では「速やかに」（委員会の案内は3〜5日が目安）。<b>確報</b>は30日以内、<b>不正の目的のおそれは60日以内</b>（施行規則第8条）。</p></div>
+  </div>
+  <p class="note">報告の対象は、要配慮個人情報／財産的被害のおそれ／不正の目的のおそれ／1,000人超の4類型（個人情報保護委員会「漏えい等の対応」、施行規則第7条。暗号化したデータは除かれうる。確認日 2026-12-29）。細目は施行規則第7〜10条。</p>
+</section>
+
+<section class="slide">
+  <h2>法改正の動きと、最後の判断</h2>
+  <table>
+    <tr><th style="width:24%">項目</th><th style="width:26%">2026-12-29 時点</th><th>内容（e-Gov 改正履歴）</th></tr>
+    <tr><td>現行法</td><td class="y">施行済み</td><td>2026-11-02 施行版。第2条・第23条・第26条を確認</td></tr>
+    <tr><td>令和8年の改正<br>（7月17日公布）</td><td class="n">未施行</td><td>施行予定日は <b>2027-01-17</b> と <b>2028-07-16</b>。規定ごとの内容は公式ページで</td></tr>
+  </table>
+  <ul class="tight">
+    <li><b>受講する日で状況が変わる</b>。e-Gov で「個人情報の保護に関する法律」を開き、<b>改正履歴</b>の施行日と「未施行／現行」の表示を見る</li>
+    <li>各規定の中身は、<b>個人情報保護委員会の「令和8年 改正」ページ</b>の概要で確かめる</li>
+  </ul>
+  <div class="key"><p>この回は<b>要点だけ</b>。自社への当てはめ・最終判断は、<b>法務や専門家に確認</b>してください。</p></div>
+  </section>
+
+<section class="slide">
+  <h2>あいまいな要件を、確かめられる要件にする</h2>
+  <div class="flow">
+    <div class="box r"><b>✕ あいまい</b>「セキュリティを<br>万全にする」</div><span class="arr">→</span>
+    <div class="box b"><b>○ 確かめられる</b>対象・条件・数値・<br>確認方法がある</div>
+  </div>
+  <ul>
+    <li><b>対象</b>：何を（どの画面・データ・利用者）</li>
+    <li><b>条件</b>：どんなとき（失敗が続いたら、管理者が操作したら）</li>
+    <li><b>数値</b>：どれだけ（5回、15分、30日、1時間以内）</li>
+    <li><b>確認方法</b>：どう確かめる（テストで、ログで、診断で、書類で）</li>
+  </ul>
+  <div class="key"><p>確認方法が書けない要件は、<b>まだ要件になっていない</b>。書けなければ、数値か対象が足りない。</p></div>
+</section>
+
+<section class="slide">
+  <h2>書き直しの例</h2>
+  <table style="font-size:20px">
+    <tr><th style="width:30%">あいまい</th><th>確かめられる要件（例）</th></tr>
+    <tr><td>パスワードを安全に保存する</td><td>DB には、塩つきの遅いハッシュ（例：Argon2id）で保存する。平文・塩なし SHA-256 は使わない。<b>確認</b>：DB を見て形式を点検</td></tr>
+    <tr><td>不正ログインを防ぐ</td><td>同じアカウントで<b>ログインに5回連続で失敗</b>したら、<b>15分</b>は次の試行を受け付けない。<b>確認</b>：テストで6回目が拒否される</td></tr>
+    <tr><td>通信を安全にする</td><td>外部との通信は<b>すべて HTTPS</b>（TLS 1.2 以上）。<b>確認</b>：HTTP でつなぐと HTTPS へ移る</td></tr>
+  </table>
+  <p class="note">数値は<b>この講座の架空の会社で決めた例</b>で、公式の推奨値ではありません。実際は格付け・費用・使いやすさで決めます。</p>
+</section>
+
+<section class="slide">
+  <h2>受け入れ条件：「できた」と言える基準</h2>
+  <ul>
+    <li><b>受け入れ条件</b>＝その要件を<b>満たしたと言える条件</b>を、先に決めておく</li>
+    <li>書き方：「<b>〜のとき、〜になること</b>」＋確認する人・場所</li>
+    <li>例：「5回連続で失敗した<b>とき</b>、6回目は<b>正しいパスワードでも</b>拒否され、ログに残る」</li>
+    <li><b>良い悪い</b>が分かれる形に：○か×で答えられるか？</li>
+    <li>満たさない場合の扱い（直す・例外を認める）も決める</li>
+  </ul>
+  <div class="key"><p>受け入れ条件は<b>テスト項目の元</b>になる。要件と一緒に書くと、確認の漏れが減る。</p></div>
+</section>
+
+<section class="slide">
+  <h2>チェックリストの使い方：OWASP ASVS</h2>
+  <ul>
+    <li><b>ASVS</b>（Application Security Verification Standard）：Web アプリの<b>セキュリティ要件の一覧</b>。最新の安定版は <b>5.0.0</b>（2025年5月30日）</li>
+    <li><b>17の章</b>（エンコード、認証、セッション、認可、暗号、ログなど）に分かれる</li>
+    <li><b>レベル1〜3</b>：L1 は最低限の出発点（全体の約20%）、L2 は<b>多くのアプリが目指す</b>水準、L3 は最も高い水準</li>
+    <li>使い方：丸ごと採用せず、<b>自分のアプリに必要なものを選び</b>、要件表へ<b>数値つきで写す</b></li>
+  </ul>
+  <div class="key"><p>チェックリストは<b>見落とし防止</b>。「全部○」が目的ではなく、<b>理由つきで選ぶ</b>のが要件づくり。</p></div>
+  <p class="note">OWASP ASVS 公式ページと GitHub の v5.0.0 文書（確認日 2026-12-29）。要件の個別の中身は公式ページで確かめてください。</p>
+</section>
+
+<section class="slide">
+  <h2>要件は、後の工程へつながる</h2>
+  <div class="flow">
+    <div class="box a"><b>要件</b>何を・どこまで</div><span class="arr">→</span>
+    <div class="box b"><b>設計</b>第5回<br>仕組みにする</div><span class="arr">→</span>
+    <div class="box c"><b>開発</b>第6〜8回<br>作って試す</div><span class="arr">→</span>
+    <div class="box d"><b>運用</b>第9・10回<br>守って見る</div><span class="arr">→</span>
+    <div class="box r"><b>保守</b>第11・12回<br>直して備える</div>
+  </div>
+  <ul class="tight">
+    <li><b>設計</b>：要件を<b>仕組み</b>にする（認可の置き場所、データの流れ）</li>
+    <li><b>開発</b>：要件から<b>テスト項目</b>を作る。診断で確かめる</li>
+    <li><b>運用</b>：ログの保存期間、通知、バックアップを<b>手順</b>にする</li>
+    <li><b>保守</b>：パッチの優先度、事故時の連絡先を<b>決めておく</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>まとめ：今日の持ち帰り</h2>
+  <ul>
+    <li>非機能要件は<b>見えにくい</b>ので、最初に<b>書いて合意</b>する。後から足すと高くつく</li>
+    <li>IPA 非機能要求グレード＝<b>6大項目</b>。セキュリティには<b>11の中項目</b></li>
+    <li>情報は<b>機密性・完全性・可用性</b>で格付けし、水準は<b>バランス</b>で決める</li>
+    <li>個人情報は<b>安全管理措置</b>と<b>漏えい報告</b>の義務。<b>最終判断は専門家へ</b></li>
+    <li>要件は<b>対象・条件・数値・確認方法</b>。受け入れ条件と一緒に書き、<b>後の工程</b>へつなぐ</li>
+  </ul>
+  <div class="key"><p>次はハンズオン（机上演習、必須だけで約87分）。格付け表 → 書き直し → 要件表 → 弱点との結びつけ。</p></div>
+</section>
+
+<section class="slide">
+  <h2>出典と確認日（すべて 2026-12-29 に確認）</h2>
+  <table style="font-size:20px">
+    <tr><th style="width:34%">資料</th><th style="width:26%">版</th><th>この回で使った所</th></tr>
+    <tr><td>IPA 非機能要求グレード（紹介ページ・実践セミナー資料）</td><td>2018 年版（2018-04-25 改訂と検索結果で確認）。資料は 2017-11-21</td><td>セミナー資料17ページで6大項目・11の中項目、数（35/118/238）</td></tr>
+    <tr><td>個人情報保護委員会（法令・漏えい等の対応・令和8年改正）</td><td>—</td><td>報告の4類型、速報の目安、公布日。確報の期限は施行規則第8条</td></tr>
+    <tr><td>e-Gov 法令検索：個人情報保護法</td><td>2026-11-02 施行版</td><td>第2条・第23条・第26条、改正履歴、施行規則第7〜10条</td></tr>
+    <tr><td>OWASP ASVS</td><td>5.0.0（2025-05-30）</td><td>17章、レベルの説明</td></tr>
+  </table>
+  <p class="note">IPA 紹介ページ本文では大項目名がなく、セミナー資料（PDF）の図に載っています。ガイドライン各編・令和8年改正の規定ごとの内容は<b>公式ページで確かめてください</b>。</p>
+</section>
+
+</div>
+<script src="assets/deck.js"></script>
+</body></html>

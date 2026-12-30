@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第2回 攻撃の手口と事故の事例</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.mini{font-size:21px!important;line-height:1.5!important}
+.c1{background:#2f6fde}.c2{background:#2b8a3e}.c3{background:#e8590c}.c4{background:#7048e8}
+.cols3 .card h3{margin-bottom:6px}
+.cols3 .card li{font-size:21px;line-height:1.5}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}
+.in{background:#fff0f0!important;border-color:#c92a2a!important}.sp{background:#fff4e6!important;border-color:#e8590c!important}.dm{background:#f3ecff!important;border-color:#7048e8!important}
+.fact{background:#e7f5ec}.guess{background:#fff4e6}
+.tight li{font-size:21px;margin:2px 0}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第2回</span>
+  <h1>攻撃の手口と事故の事例<br>防御する側の目線で読む</h1>
+  <p>攻撃者の目的／攻撃の流れ／6つの手口／公表された事故／関係する法律</p>
+</section>
+
+<section class="slide">
+  <h2>今日のゴール</h2>
+  <ul>
+    <li><b>攻撃の流れ（入口 → 広がり → 被害）</b>で事故を整理できる</li>
+    <li>フィッシング・ランサムウェアなど<b>6つの手口</b>を「手口・気づき方・防ぎ方」で説明できる</li>
+    <li>公表された事故を、<b>事実と推測を分けて</b>読める</li>
+    <li>各手口が、第1回の<b>機密性・完全性・可用性</b>のどれを崩すか言える</li>
+    <li>試してはいけない行為と、<b>関係する法律</b>の要点がわかる</li>
+  </ul>
+  <div class="key"><p>⚠️ 攻撃の練習は<b>自分の練習アプリだけ</b>。許可のない相手に試すと、不正アクセス禁止法などに触れるおそれがあります。</p></div>
+</section>
+
+<section class="slide">
+  <h2>攻撃者は誰で、何が目的？</h2>
+  <table>
+    <tr><th style="width:24%">種類</th><th style="width:38%">主な目的</th><th>防御側が意識すること</th></tr>
+    <tr><td><b>金銭目的の犯罪者</b></td><td>お金（身代金・不正送金・情報売買）</td><td>狙いは「儲かる所」。規模は関係ない</td></tr>
+    <tr><td><b>標的型の攻撃者</b></td><td>機密情報の入手、活動の妨害</td><td>長く潜み、特定の組織を狙う</td></tr>
+    <tr><td><b>内部の人</b></td><td>持ち出し、不満、小遣い稼ぎ</td><td>正規の権限を持っている</td></tr>
+    <tr><td><b>愉快犯・主義主張</b></td><td>目立つ、抗議、改ざん</td><td>サイトの書き換え・停止が多い</td></tr>
+  </table>
+  <div class="key"><p>目的が違えば、狙う資産も手口も変わります。<b>うっかりミス</b>（設定ミス・誤送信）も事故の大きな原因です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>攻撃の流れ：入口 → 広がり → 被害</h2>
+  <div class="flow">
+    <div class="box in"><b>① 入口</b>メール・弱点の悪用<br>・盗んだパスワード</div><span class="arr">→</span>
+    <div class="box sp"><b>② 侵入後の広がり</b>別の端末・サーバー<br>へ移る、権限を奪う</div><span class="arr">→</span>
+    <div class="box dm"><b>③ 被害</b>暗号化・漏えい<br>・改ざん・停止</div>
+  </div>
+  <ul>
+    <li>入口は<b>1か所でも</b>、広がると被害は大きくなる</li>
+    <li>各段階に<b>防ぐ手段</b>がある（入口を閉じる／広げない／被害を小さくし早く戻す）</li>
+    <li>これが第1回の<b>多層防御</b>の考え方そのもの</li>
+  </ul>
+  <div class="key"><p>この回の事故事例は、すべて<b>「入口・広がり・被害・防げた対策」</b>の4つに分けて読みます。</p></div>
+</section>
+
+<section class="slide">
+  <h2>IPA「情報セキュリティ10大脅威 2026」組織編</h2>
+  <div class="cols">
+    <div><ul class="tight">
+      <li><b>1位 ランサム攻撃による被害</b></li>
+      <li><b>2位 サプライチェーンや委託先を狙った攻撃</b></li>
+      <li>3位 AIの利用をめぐるサイバーリスク</li>
+      <li><b>4位 システムの脆弱性を悪用した攻撃</b></li>
+      <li>5位 機密情報を狙った標的型攻撃（特定の組織を狙う）</li></ul></div>
+    <div><ul class="tight">
+      <li>6位 地政学的リスクに起因するサイバー攻撃（情報戦を含む）</li>
+      <li><b>7位 内部不正による情報漏えい等</b></li>
+      <li>8位 リモートワーク等の環境や仕組みを狙った攻撃</li>
+      <li>9位 DDoS攻撃（分散型サービス妨害攻撃）</li>
+      <li>10位 ビジネスメール詐欺</li></ul></div>
+  </div>
+  <div class="key"><p>太字の1・2・4・7位が、この回で扱う手口です。ほかは一瞥でOK。順位は<b>年ごとに変わります</b>。</p></div>
+  <p class="note">出典：IPA 10大脅威 2026（公開 2026-01-29、確認日 2026-12-29）。一部短縮・言い換えて表記。</p>
+</section>
+
+<section class="slide">
+  <h2>手口① フィッシング（偽のメール・サイトでだます）</h2>
+  <div class="cols3">
+    <div class="card k1"><h3>手口</h3><ul><li>本物そっくりのメールやSMSで、偽サイトへ誘導</li><li>パスワードや認証コードを入力させる</li><li>添付ファイルを開かせる</li></ul></div>
+    <div class="card k2"><h3>気づき方</h3><ul><li>送信元の<b>ドメイン</b>が違う。<b>右から読む</b>：<code>a.example.com.b.example.net</code> の持ち主は右端の <code>example.net</code></li><li>急がせる・脅す文面</li><li>リンクの<b>表示と実際の宛先</b>が違う</li></ul></div>
+    <div class="card k3"><h3>防ぎ方</h3><ul><li>リンクからでなく<b>ブックマーク</b>から開く</li><li><b>MFA</b>（パスワード以外にもう1つ確認する仕組み）・パスキーを使う</li><li>不審メールの<b>報告窓口</b>を決める</li></ul></div>
+  </div>
+  <div class="key"><p>崩れる要素：入口で<b>機密性</b>（認証情報が盗まれる）。そこから広がる。</p></div>
+</section>
+
+<section class="slide">
+  <h2>手口② ランサムウェア（データを人質にする）</h2>
+  <div class="cols3">
+    <div class="card k1"><h3>手口</h3><ul><li>入口から侵入し、サーバー等のデータを<b>暗号化</b>（鍵がないと読めなくする）</li><li>「元に戻したければ金を払え」と要求</li><li>盗んだデータを公開すると脅す手口もある</li></ul></div>
+    <div class="card k2"><h3>気づき方</h3><ul><li>ファイルが開けない、拡張子が変わる</li><li>要求文書が画面・プリンタに出る</li><li>その前に：<b>不審なログイン</b>、セキュリティソフトの停止</li></ul></div>
+    <div class="card k3"><h3>防ぎ方</h3><ul><li>入口対策（VPN＝外から社内につなぐ装置の更新・MFA）</li><li><b>切り離して保管したバックアップ</b>と復旧訓練</li><li>広がりを止める（権限の分け・ネットワーク分離）</li></ul></div>
+  </div>
+  <div class="key"><p>崩れる要素：<b>可用性</b>（使えない）。持ち出しがあれば<b>機密性</b>も。</p></div>
+</section>
+
+<section class="slide">
+  <h2>手口③ パスワードリスト攻撃（使い回しを狙う）</h2>
+  <div class="cols3">
+    <div class="card k1"><h3>手口</h3><ul><li>別のサービスから漏れたIDとパスワードの組を、自動で別のサイトに試す</li><li><b>使い回し</b>があると成功してしまう</li></ul></div>
+    <div class="card k2"><h3>気づき方</h3><ul><li>ログイン失敗が急に増える</li><li>普段と違う場所・端末からの成功</li><li>利用者の「身に覚えがない」の問い合わせ</li></ul></div>
+    <div class="card k3"><h3>防ぎ方</h3><ul><li><b>MFA・パスキー</b>（第3回で詳しく）</li><li>失敗の回数制限・一時ロック・遅延</li><li>ログイン通知と、ログの監視（第10回）</li></ul></div>
+  </div>
+  <div class="key"><p>崩れる要素：<b>機密性</b>。ハンズオンで、まなびストアに<b>回数制限がない</b>ことを観察します。</p></div>
+</section>
+
+<section class="slide">
+  <h2>手口④ 脆弱性の悪用（公開された弱点を突く）</h2>
+  <div class="cols3">
+    <div class="card k1"><h3>手口</h3><ul><li>ソフトや機器の<b>弱点（脆弱性）</b>が公表されると、それを突く攻撃が始まる</li><li>インターネットに出ているVPN機器・Webサーバーが狙われやすい</li></ul></div>
+    <div class="card k2"><h3>気づき方</h3><ul><li>自社が使う製品の脆弱性情報を<b>自分から</b>確認する</li><li>機器の不審なアクセスログ</li><li>脆弱性診断で見つかる</li></ul></div>
+    <div class="card k3"><h3>防ぎ方</h3><ul><li>資産の一覧を持つ（何が動いているか）</li><li><b>パッチ</b>（弱点を直す更新）の適用手順と期限（第11回）</li><li>不要な公開をやめる</li></ul></div>
+  </div>
+  <div class="key"><p>脆弱性は「直せるのはこちら側」（第1回）。<b>知らない機器は直せません</b>。</p></div>
+</section>
+
+<section class="slide">
+  <h2>手口⑤ サプライチェーン攻撃（取引先・委託先から入る）</h2>
+  <div class="cols3">
+    <div class="card k1"><h3>手口</h3><ul><li>守りの弱い<b>取引先・委託先・保守業者</b>に侵入し、そこを足がかりに本命へ</li><li>ソフトの配布元や部品（ライブラリ）の改ざんもある</li></ul></div>
+    <div class="card k2"><h3>気づき方</h3><ul><li>委託先からの<b>通常と違う接続</b></li><li>委託先自身の事故の連絡</li><li>使う部品の脆弱性情報（第8回）</li></ul></div>
+    <div class="card k3"><h3>防ぎ方</h3><ul><li>委託先との<b>接続を必要最小限</b>にし、記録する</li><li>契約・点検で守りの水準を確かめる</li><li>委託先ごとに<b>権限・ID・ネットワークを分ける</b></li></ul></div>
+  </div>
+  <div class="key"><p>自社だけ守っても足りません。<b>つながっている先</b>も、入口になります。</p></div>
+</section>
+
+<section class="slide">
+  <h2>手口⑥ 内部不正と設定ミス（中の人・うっかり）</h2>
+  <div class="cols3">
+    <div class="card k1"><h3>手口</h3><ul><li><b>内部不正</b>：正規の権限で情報を持ち出す</li><li><b>設定ミス</b>：公開してはいけないデータや画面を、公開状態にしてしまう</li><li>誤送信・誤操作も同じ分類</li></ul></div>
+    <div class="card k2"><h3>気づき方</h3><ul><li>大量ダウンロード・深夜のアクセス</li><li>権限の棚卸しで、不要な権限が見つかる</li><li>外部からの指摘で発覚することも</li></ul></div>
+    <div class="card k3"><h3>防ぎ方</h3><ul><li><b>最小権限</b>（必要な人に必要な分だけ権限を与える）</li><li>操作ログを残し、<b>見ていることを周知</b></li><li>公開前の確認・レビュー（第9回）</li></ul></div>
+  </div>
+  <div class="key"><p>まなびストアの<code>/admin</code>が誰でも開けるのは、設定・実装のミスの例（第1回で確認済み）。</p></div>
+</section>
+
+<section class="slide">
+  <h2>6つの手口を「層」と「3要素」で整理する</h2>
+  <table style="font-size:20px">
+    <tr><th style="width:24%">手口</th><th style="width:20%">主に崩す要素</th><th>効きやすい層（第1回の多層防御）</th></tr>
+    <tr><td>フィッシング</td><td>機密性</td><td>② 認証（MFA）・教育・メールの対策</td></tr>
+    <tr><td>ランサムウェア</td><td>可用性</td><td>⑤ バックアップ・監視、入口と広がりの対策</td></tr>
+    <tr><td>パスワードリスト</td><td>機密性</td><td>② 認証・回数制限、⑤ 監視</td></tr>
+    <tr><td>脆弱性の悪用</td><td>3つとも</td><td>① 入口の整理、保守（パッチ）</td></tr>
+    <tr><td>サプライチェーン</td><td>3つとも</td><td>① 接続の絞り込み、③ 権限の分離</td></tr>
+    <tr><td>内部不正・設定ミス</td><td>機密性・完全性</td><td>③ 認可（最小権限）、⑤ ログ</td></tr>
+  </table>
+  <p class="note" style="margin-top:10px">「主に」崩す要素です。1つの攻撃が複数の要素に関わることはよくあります。</p>
+</section>
+
+<section class="slide">
+  <h2>事例1：病院のランサムウェア被害（2021年）</h2>
+  <p class="note">公表資料：つるぎ町立半田病院 有識者会議調査報告書（2022-06-07）</p>
+  <table style="font-size:20px">
+    <tr><th style="width:16%">段階</th><th>報告書に書かれていること</th></tr>
+    <tr><td class="in">入口</td><td>メール・公開RDP等は考えにくいと整理し、消去法で<b>VPN装置の脆弱性の悪用の可能性が極めて高い</b>。ただしログがなく<b>証明はできなかった</b></td></tr>
+    <tr><td class="sp">広がり</td><td>1台の端末から7台の端末へ、さらにADサーバー・印刷サーバー等18台へログオンされた形跡。<b>全体像は解明できなかった</b></td></tr>
+    <tr><td class="dm">被害</td><td>電子カルテが使えず、救急・新規患者の受け入れを一時中止、手術も可能な限り延期。2022-01-04に通常診療を再開</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:8px">
+    <li><b>発覚</b>：複数のプリンタが一斉に犯行声明を印字　<b>対応で良かった点</b>：地震用のBCPを使い、災害として動いた</li>
+    <li><b>不明のこと</b>：なぜ感染したかは、報告書の時点で警察が捜査中</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>事例2：委託先から入られた病院（2022年）</h2>
+  <p class="note">公表資料：大阪急性期・総合医療センター 調査報告書 概要（2023-03-28）</p>
+  <table style="font-size:20px">
+    <tr><th style="width:15%">段階</th><th>調査から「推定される」流れ</th></tr>
+    <tr><td class="in">入口</td><td>給食事業者のシステムに、別の事業者が保守用に置いたVPN機器の脆弱性で侵入（漏えいしたID・パスワードの可能性もある）</td></tr>
+    <tr><td class="sp">広がり</td><td>給食事業者内で拡大 → 病院の給食サーバー → 盗んだ認証情報で他サーバー・電子カルテ等の基幹システムへ</td></tr>
+    <tr><td class="dm">被害</td><td>基幹サーバーの大部分が暗号化。再稼働に43日、全体の復旧に73日</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:8px">
+    <li>報告書は、<b>全ユーザーが管理者権限</b>・<b>パスワードが全サーバー共通</b>・ロックアウト設定なし等を要因に挙げ、「広がらなかった<b>可能性がある</b>」と書く</li>
+    <li>個人情報漏えいの可能性は、ログ調査から「極めて低い」とされ調査中（概要の時点）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>事例3（紹介）：委託先からの顧客情報の持ち出し（2014年）</h2>
+  <p class="note">公表資料：ベネッセホールディングス 調査結果のお知らせ（2014-09-25）。手口⑥内部不正の例</p>
+  <table style="font-size:20px">
+    <tr><th style="width:16%">段階</th><th>公表資料に書かれていること</th></tr>
+    <tr><td class="in">入口</td><td>委託先の業務担当者（正規の権限を持つ人）が、データベースから顧客情報を取り出した</td></tr>
+    <tr><td class="sp">持ち出し</td><td>業務用PCに保存し、USBケーブルでスマホへ。のちに名簿業者3社へ売られたと判明（警察の捜査）</td></tr>
+    <tr><td class="dm">被害</td><td>約3,504万件（重複をまとめると約4,858万人）。委託先の元社員が逮捕された</td></tr>
+  </table>
+  <ul class="tight" style="margin-top:8px">
+    <li>調査委員会が挙げた原因：不正な通信を見張るアラートの対象があいまいで機能せず、実効性のある監査もなかった</li>
+    <li>守る側の学び：<b>権限がある人</b>の持ち出しにも、ログと見張りで気づける設計を</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>事例の読み方：事実と推測を分ける</h2>
+  <div class="cols">
+    <div class="card fact"><h3>事実として扱えるもの</h3><ul class="mini"><li>いつ、何が止まったか</li><li>いつ復旧したか</li><li>報告書が確認したと書く事柄</li></ul></div>
+    <div class="card guess"><h3>推測・不明のもの</h3><ul class="mini"><li>「可能性」「推定される」と書かれた入口</li><li>捜査中の事柄</li><li>被害額（精査中のもの）</li></ul></div>
+  </div>
+  <div class="key"><p>事故は<b>特定の人や会社の落ち度探しではなく</b>、「どの層で止められたか」を学ぶ材料です。</p></div>
+  <ul class="tight" style="margin-top:12px">
+    <li>入口：事例1は<b>手口④</b>、事例2は<b>④＋⑤</b>（委託先から）、事例3は<b>⑥</b>。広がりの段階の対策が、被害の大きさを左右します</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>関係する法律の要点（e-Gov で確認）</h2>
+  <table style="font-size:20px">
+    <tr><th style="width:30%">法律・条文</th><th>要点</th><th style="width:26%">罰則の上限</th></tr>
+    <tr><td>不正アクセス禁止法 3条</td><td>許可なく、他人のIDとパスワード等を使う、または<b>脆弱性を突いて</b>入る行為の禁止</td><td>3年以下の拘禁刑／100万円以下の罰金</td></tr>
+    <tr><td>同 4・6・7条</td><td>他人のIDの不正取得・不正に取得されたIDの保管・フィッシング</td><td>1年以下の拘禁刑／50万円以下の罰金</td></tr>
+    <tr><td>同 5条</td><td>他人のIDの提供（不正に使う目的を知っていた場合は12条で上と同じ）</td><td>それ以外は30万円以下の罰金</td></tr>
+    <tr><td>刑法 168条の2</td><td>正当な理由なく、コンピュータウイルスなど不正な指令の記録を作成・提供</td><td>3年以下の拘禁刑／50万円以下の罰金</td></tr>
+    <tr><td>刑法 234条の2</td><td>コンピュータを使う業務を、不正な指令などで妨害（電子計算機損壊等業務妨害）</td><td>5年以下の拘禁刑／100万円以下の罰金</td></tr>
+  </table>
+  <p class="note" style="margin-top:8px">2025-06-01 から「懲役」は「拘禁刑」に変わりました。要点の要約で、個別の判断は専門家へ。</p>
+</section>
+
+<section class="slide">
+  <h2>ハンズオンの流れ（約80分・机上演習が中心）</h2>
+  <div class="flow">
+    <div class="box"><b>① 見分ける</b>不審メール<br>（架空）</div><span class="arr">→</span>
+    <div class="box"><b>② 分ける</b>事例を4つに<br>（要点メモ付き）</div><span class="arr">→</span>
+    <div class="box"><b>③ 観察</b>回数制限<br>がない</div><span class="arr">→</span>
+    <div class="box"><b>④ つなぐ</b>3要素と層</div>
+  </div>
+  <ul>
+    <li>③ は、練習アプリに<b>数回</b>だけ間違ったパスワードを送って観察します（総当たりの道具は作りません）</li>
+    <li>終わったら <code>reset</code> → <code>stop</code></li>
+  </ul>
+  <div class="key"><p>約束：試すのは<b>自分の練習アプリだけ</b>。メールの例はすべて架空（example.com）です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>まとめ</h2>
+  <ul>
+    <li>攻撃は<b>入口 → 広がり → 被害</b>。各段階で止める手段がある</li>
+    <li>6つの手口：フィッシング／ランサム／パスワードリスト／脆弱性／サプライチェーン／内部不正・設定ミス</li>
+    <li>事故資料は<b>事実と推測を分けて</b>読み、責めずに「どの層で止められたか」を学ぶ</li>
+    <li>許可のない相手への試行は、<b>不正アクセス禁止法</b>などに触れるおそれ</li>
+  </ul>
+  <p class="note">出典（確認日 2026-12-29）：IPA 10大脅威 2026 https://www.ipa.go.jp/security/10threats/10threats2026.html ／ つるぎ町立半田病院 調査報告書（2022-06-07）https://www.handa-hospital.jp/topics/2022/0616/index.html ／ 大阪急性期・総合医療センター 調査報告書 概要（2023-03-28）https://www.gh.opho.jp/pdf/reportgaiyo_v01.pdf ／ ベネッセHD 調査結果（2014-09-25）https://www.benesse.co.jp/customer/dl/incident_20140925_release.pdf ／ 法令は e-Gov 法令検索（不正アクセス禁止法、刑法）。</p>
+</section>
+
+</div><script src="assets/deck.js"></script></body></html>

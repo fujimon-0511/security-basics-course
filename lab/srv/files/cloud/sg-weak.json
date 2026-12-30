@@ -1,0 +1,14 @@
+{
+  "GroupId": "sg-0123456789abcdef0",
+  "GroupName": "manabi-web-sg",
+  "IpPermissions": [
+    {"IpProtocol": "tcp", "FromPort": 443, "ToPort": 443,
+     "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "web"}]},
+    {"IpProtocol": "tcp", "FromPort": 22, "ToPort": 22,
+     "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "ssh for admins"}]},
+    {"IpProtocol": "tcp", "FromPort": 3306, "ToPort": 3306,
+     "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "database"}]},
+    {"IpProtocol": "tcp", "FromPort": 8000, "ToPort": 9999,
+     "IpRanges": [{"CidrIp": "0.0.0.0/0", "Description": "temporary test"}]}
+  ]
+}

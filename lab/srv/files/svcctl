@@ -1,0 +1,26 @@
+#!/bin/bash
+# 練習用サーバーのサービスを操作する。使い方: svcctl start|stop|restart 名前 [待ち受けアドレス]
+#   名前: web（8080）／admin（9000）／legacy（2121）／sshd（2222）
+R=/work/run
+name=${2:-}
+bind=${3:-0.0.0.0}
+stop_one(){ [ -f $R/$1.pid ] && kill "$(cat $R/$1.pid)" 2>/dev/null; rm -f $R/$1.pid; sleep 0.3; return 0; }
+start_one(){
+  case $1 in
+    web)    nohup python3 /opt/srvlab/listen.py web 8080 "$bind" >/dev/null 2>&1 & echo $! > $R/web.pid ;;
+    admin)  nohup python3 /opt/srvlab/listen.py admin 9000 "$bind" >/dev/null 2>&1 & echo $! > $R/admin.pid ;;
+    legacy) nohup python3 /opt/srvlab/listen.py legacy 2121 "$bind" >/dev/null 2>&1 & echo $! > $R/legacy.pid ;;
+    sshd)   /usr/sbin/sshd -f /work/etc/sshd_config -E /work/run/sshd.log || { echo "sshd の起動に失敗しました。設定を直してから、もう一度 svc start sshd を実行してください"; exit 1; } ;;
+    *) echo "名前は web / admin / legacy / sshd のどれかです"; exit 1 ;;
+  esac
+  sleep 0.5
+}
+check_sshd(){   # 設定に誤りがあれば、動いている sshd を止める前に知らせる
+  err=$(/usr/sbin/sshd -t -f /work/etc/sshd_config 2>&1) || { echo "設定に誤りがあります（sshd は止めていません）：$err"; exit 1; }
+}
+case ${1:-} in
+  start)   [ "$name" = sshd ] && check_sshd; start_one "$name"; echo "$name を起動しました" ;;
+  stop)    stop_one "$name"; echo "$name を止めました" ;;
+  restart) [ "$name" = sshd ] && check_sshd; stop_one "$name"; start_one "$name"; echo "$name を再起動しました（待ち受けアドレス：${3:-設定のとおり}）" ;;
+  *) echo "使い方: svcctl start|stop|restart web|admin|legacy|sshd [待ち受けアドレス]" ;;
+esac

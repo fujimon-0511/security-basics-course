@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第10回 ログと監視</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.cols3 .card h3,.cols .card h3{margin-bottom:6px}
+.cols3 .card li,.cols .card li,.cols3 .card p,.cols .card p{font-size:21px;line-height:1.5;margin:3px 0}
+.k1 h3{color:#c92a2a}.k2 h3{color:#e8590c}.k3 h3{color:#2b8a3e}.k4 h3{color:#2f6fde}.k5 h3{color:#7048e8}
+.k1{border-top:6px solid #c92a2a}.k2{border-top:6px solid #e8590c}.k3{border-top:6px solid #2b8a3e}.k4{border-top:6px solid #2f6fde}.k5{border-top:6px solid #7048e8}
+.tight li{font-size:21px;margin:2px 0}
+pre{font-size:20px;margin:6px 0}
+.warn{background:#ffe8e8;border-left:6px solid #c92a2a;padding:14px 20px;border-radius:6px}
+.warn p{margin:4px 0;font-size:22px}
+.flow .box.a{background:#e7f0ff;border-color:#2f6fde}.flow .box.b{background:#e7f5ec;border-color:#2b8a3e}.flow .box.c{background:#fff4e6;border-color:#e8590c}.flow .box.r{background:#ffe8e8;border-color:#c92a2a}
+.flow .box{font-size:20px;min-width:0;flex:1}.flow .box b{font-size:21px}
+.cols{flex:none}
+.fl th,.fl td{font-size:20px;padding:7px 10px}
+.tw{display:flex;gap:18px}.tw>div{flex:1}
+.axis{position:relative;height:62px;margin:2px 0}
+.axis::before{content:"";position:absolute;left:0;right:0;top:41px;height:4px;background:#868e96}
+.dot{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:20px;font-weight:bold;white-space:nowrap}
+.dot::after{content:"";display:block;width:18px;height:18px;border-radius:50%;margin:5px auto 0;background:currentColor}
+.hl1{color:#ffd166}.hl2{color:#7ee787}.hl3{color:#ff7b72}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第10回</span>
+  <h1>ログと監視</h1>
+  <p>何を残すか・残してはいけない情報<br>痕跡の見つけ方・通知・時刻・保管</p>
+</section>
+
+<section class="slide">
+  <h2>最初に：練習の約束</h2>
+  <div class="warn">
+    <p>触るのは、<b>自分のPCの中の練習アプリと、ログの練習用の入れ物</b>だけです。</p>
+    <p><b>許可のない相手のサービスに接続を試すと、不正アクセス禁止法などに触れるおそれがあります。</b></p>
+  </div>
+  <ul style="margin-top:18px">
+    <li>練習用の入れ物は<b>ネットワークなし・ポート公開なし・PC のフォルダ共有なし</b></li>
+    <li>ログは<b>すべて架空</b>（IP は文書用の範囲）。<b>守る側が不審な動きを見分ける</b>ための練習です</li>
+    <li>通知は<b>画面と入れ物の中のファイルだけ</b>。メールやチャットなど外へは送りません</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>今日のゴールと流れ</h2>
+  <ul>
+    <li>ログに<b>何を残し、何を残さないか</b>を決められる</li>
+    <li>ログから<b>不審な動きを見つけ、時刻をそろえて並べられる</b></li>
+    <li><b>通知のしきい値</b>で、誤報と見落としが増減するのを確かめる</li>
+  </ul>
+  <div class="flow">
+    <div class="box a"><b>① 残す</b>いつ・誰が・どこから・何を・結果</div><div class="arr">→</div>
+    <div class="box c"><b>② 見つける</b>痕跡を読み、時刻順に並べる</div><div class="arr">→</div>
+    <div class="box b"><b>③ 知らせる・守る</b>しきい値を決め、保管を守る</div>
+  </div>
+  <div class="key"><p>ハンズオンは必須だけで<b>約65分</b>。スライド（約35分）と合わせて約1時間40分です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>なぜログを残すのか</h2>
+  <div class="cols3" style="flex:none">
+    <div class="card k4"><h3>① 気づく</h3><ul><li>攻撃や不正は<b>ログに痕跡</b>が残る</li><li>見ていないと<b>何か月も気づかない</b></li></ul></div>
+    <div class="card k2"><h3>② 調べる</h3><ul><li>事故のあと<b>何が起きたか</b>を再現する材料</li><li>被害の範囲が分かる</li></ul></div>
+    <div class="card k3"><h3>③ 説明する</h3><ul><li>お客さまや関係者へ<b>事実で報告</b>できる</li><li>障害の原因調査にも使う</li></ul></div>
+  </div>
+  <ul style="margin-top:18px" class="tight">
+    <li>OWASP（Web の安全を扱う団体）の Top 10:2025 にも<b>「ログと通知の不備」</b>（A09）が入っている</li>
+    <li>残していないものは、<b>後から調べられない</b>。事故の前に決めておく</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>何を残すか：5つの項目</h2>
+  <table class="fl">
+    <tr><th style="width:18%">項目</th><th style="width:34%">意味</th><th>例</th></tr>
+    <tr><td><b>いつ</b></td><td>出来事の時刻（時差つき）</td><td><code>2026-11-03T14:05:20+09:00</code></td></tr>
+    <tr><td><b>誰が</b></td><td>どのユーザー・どの役割か</td><td><code>user=erin</code></td></tr>
+    <tr><td><b>どこから</b></td><td>送信元の IP アドレスなど</td><td><code>src=198.51.100.150</code></td></tr>
+    <tr><td><b>何を</b></td><td>どの操作を、どの対象に</td><td><code>GET /orders</code></td></tr>
+    <tr><td><b>結果</b></td><td>成功か失敗か、失敗の理由</td><td><code>result=fail reason=bad_password</code></td></tr>
+  </table>
+  <ul class="tight" style="margin-top:14px">
+    <li><b>成功だけでなく失敗も</b>残す（失敗の連続が攻撃の手がかり）</li>
+    <li>残すのは<b>事実</b>。ログを書く側が勝手に判断を混ぜない</li>
+    <li>この5項目は、OWASP が示す「いつ・どこ・誰・何」を、この講座で整理したもの</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>ログの1行を読む</h2>
+<pre><span class="hl1">2026-11-03T14:05:20+09:00</span> login <span class="hl2">user=erin</span> <span class="hl3">src=198.51.100.150</span> result=ok</pre>
+  <ul class="tight">
+    <li><span class="hl1" style="background:#0f1724;padding:0 6px">黄</span>＝<b>いつ</b>。<code>T</code> は日付と時刻の区切り。<code>+09:00</code> は「UTC より9時間進んだ（日本）時間」、<code>Z</code> は UTC</li>
+    <li><span class="hl2" style="background:#0f1724;padding:0 6px">緑</span>＝<b>誰が</b>、<span class="hl3" style="background:#0f1724;padding:0 6px">赤</span>＝<b>どこから</b>。<code>login</code>＝<b>何を</b>、<code>result</code>＝<b>結果</b></li>
+    <li><code>key=値</code> の形で並べると、<b>人も道具も読みやすい</b>（検索・集計がしやすい）</li>
+    <li>1行＝1つの出来事。<b>行番号</b>で指して「このログの10行目」と話せる</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>残してはいけない情報</h2>
+  <div class="cols3" style="flex:none">
+    <div class="card k1"><h3>残さない</h3><ul><li><b>パスワード</b>（成功も失敗も）</li><li>暗号鍵・接続の秘密</li></ul></div>
+    <div class="card k2"><h3>加工して残す</h3><ul><li><b>セッション ID</b>→ハッシュ</li><li><b>カード番号</b>→下4桁</li><li>URL の<b>秘密の値</b>→ <code>***</code></li></ul></div>
+    <div class="card k3"><h3>残す</h3><ul><li>ユーザー名・送信元・結果</li><li>操作の種類と対象</li></ul></div>
+  </div>
+  <ul style="margin-top:16px" class="tight">
+    <li>理由：ログは<b>運用担当・委託先・調査ツール</b>など<b>見る人が多く、持ち出されやすい</b></li>
+    <li>全文のセッション ID があると、<b>ログを見た人がなりすませる</b>（第7回）</li>
+    <li>個人情報は、<b>見られる人と保存期間</b>も決める</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>ありがちな「うっかり」</h2>
+  <ul>
+    <li><b>デバッグ用に入力をそのまま出力</b>して、そのまま本番に出した</li>
+    <li>ログインの失敗で、<b>パスワードをユーザー名の欄に打ち込んだ人</b>の文字がログに出る</li>
+    <li>URL に <code>?token=…</code> を付ける作りで、<b>アクセスの記録に秘密が残る</b></li>
+    <li>エラーの詳細（接続の文字列など）を、そのままログに書く</li>
+  </ul>
+<pre><span class="c"># 悪い例（架空）</span>
+login user=alice result=ok <span class="r">password=Sample-Pass-123 sid=3f9a0c5be1d24a7f8b6c</span>
+<span class="c"># 直した例</span>
+login user=alice result=ok <span class="g">sid_hash=f9abb38f</span></pre>
+  <div class="key"><p>対策は<b>「書く前に隠す」</b>と、<b>点検の道具で探す</b>の両方。新しい機能を足すたびに確かめます。</p></div>
+</section>
+
+<section class="slide">
+  <h2>アクセスのログだけでは足りない</h2>
+  <div class="tw">
+    <div class="card k4"><h3>Web サーバーのアクセスログ</h3><ul><li>送信元・時刻・場所・状態コード</li><li>どのサービスでも<b>自動で出る</b></li><li>中身（誰の操作か）は<b>分からない</b>ことが多い</li></ul></div>
+    <div class="card k3"><h3>アプリが書くログ</h3><ul><li><b>ログインの成否・理由・ユーザー</b></li><li><b>権限エラー</b>、重要な操作（変更・取り出し）</li><li>自分で<b>書く場所を決める</b>必要がある</li></ul></div>
+  </div>
+  <ul style="margin-top:16px" class="tight">
+    <li>中継装置（プロキシ＝間に入る装置、入れ物の入口）の裏では、<b>送信元が中継のアドレス</b>になりがち</li>
+    <li>ハンズオンでは、<b>練習アプリのログで何が分かり、何が足りないか</b>を確かめます</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>痕跡の見つけ方：4つの形</h2>
+  <div class="cols3" style="flex:none;grid-template-columns:repeat(2,1fr)">
+    <div class="card k1"><h3>① ログイン失敗の連続</h3><ul><li>同じ送信元から<b>短い間に何度も</b></li><li>失敗の<b>あとに成功</b>があれば要注意</li></ul></div>
+    <div class="card k2"><h3>② ふだんと違う時刻・送信元</h3><ul><li>深夜・休日、見慣れない地域・IP</li><li>特に<b>管理者</b>のログイン</li></ul></div>
+    <div class="card k4"><h3>③ 権限エラー（403）の連続</h3><ul><li>権限のないページを<b>次々に試す</b></li><li>探りか、内部の不正の兆し</li></ul></div>
+    <div class="card k5"><h3>④ そのあとの大きな動き</h3><ul><li><b>大量のデータ取り出し</b></li><li>パスワードや権限の変更</li></ul></div>
+  </div>
+  <p class="note" style="margin-top:12px">1つだけでは決められません。<b>組み合わせ</b>（失敗の連続→成功→取り出し）で確度が上がります。</p>
+</section>
+
+<section class="slide">
+  <h2>例：ログイン失敗の連続（架空）</h2>
+<pre>2026-11-03T10:00:02+09:00 login user=carol src=<span class="y">198.51.100.200</span> result=fail
+2026-11-03T10:00:09+09:00 login user=carol src=<span class="y">198.51.100.200</span> result=fail
+2026-11-03T10:00:15+09:00 login user=carol src=<span class="y">198.51.100.200</span> result=fail
+2026-11-03T10:00:21+09:00 login user=carol src=<span class="y">198.51.100.200</span> result=ok</pre>
+  <ul class="tight">
+    <li><b>同じ送信元</b>・<b>短い間隔</b>・<b>失敗のあとに成功</b>。打ち間違いか攻撃かは、<b>回数・間隔・普段の様子</b>で判断する</li>
+    <li>見る問い：<b>① 何回？ ② どのくらいの間に？ ③ 成功したか？ ④ ふだんの送信元か？</b></li>
+    <li>ユーザー名を<b>変えながら、しかも回数が多ければ</b>、総当たりの疑いがより強い（2回だけなら、まず様子を見る）</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>時刻をそろえて、時系列に並べる</h2>
+  <p class="note" style="margin:0">A：<code>2026-11-10T22:30:00+09:00</code>（auth 型）　B：<code>2026-11-10T13:31:10Z</code>（web 型）</p>
+  <div class="card k4" style="padding:10px 22px"><h3 style="margin:0">① 数字のまま並べると（左→右：13時〜23時）</h3>
+    <div class="axis"><span class="dot" style="left:5%;color:#2f6fde">B 13:31</span><span class="dot" style="left:90%;color:#e8590c">A 22:30</span></div>
+    <p style="margin:0;font-size:20px">B のほうが<b>約9時間前</b>に見える（誤り）</p></div>
+  <div class="card k3" style="padding:10px 22px;margin-top:12px"><h3 style="margin:0">② UTC にそろえて並べると（左→右：13:29〜13:32）</h3>
+    <div class="axis"><span class="dot" style="left:33%;color:#e8590c">A 13:30:00Z</span><span class="dot" style="left:73%;color:#2f6fde">B 13:31:10Z</span></div>
+    <p style="margin:0;font-size:20px">A（22:30 − 9時間）の<b>70秒後</b>に B（正しい）</p></div>
+  <ul style="margin-top:14px" class="tight">
+    <li>日本時間から UTC に直すと<b>9時間戻る</b>。<b>日付が前の日になる</b>ことがある</li>
+    <li>並べるときは<b>時差つきで書き、1つの基準にそろえる</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>時刻合わせとタイムゾーン</h2>
+  <ul>
+    <li><b>NTP</b>：サーバーの時計を<b>正しい時刻に合わせ続ける</b>仕組み。時計がずれると、複数のログを並べても<b>順番が合わない</b></li>
+    <li>ログは <b>UTC か日本時間のどちらかにそろえ</b>、<b>時差を書く</b>（<code>Z</code> か <code>+09:00</code>）</li>
+    <li>時差の書いていない時刻は、<b>どの時間帯か分からない</b>ので推測が必要になる（調査が遅れる）</li>
+    <li>夏時間のある国・地域がある。<b>日本は夏時間なし</b>だが、他国のサービスのログは注意</li>
+  </ul>
+  <div class="key"><p>機器ごとに時刻の表し方が違うのは<b>普通</b>。<b>最初にそろえる</b>のが調査の第一歩です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>通知の決め方：しきい値</h2>
+  <div class="tw">
+    <div class="card k2"><h3>しきい値が低い（例：3回）</h3><ul><li>見落としは減る</li><li>でも<b>誤報</b>が増える（打ち間違いも通知）</li></ul></div>
+    <div class="card k4"><h3>しきい値が高い（例：10回）</h3><ul><li>誤報は減る</li><li>でも<b>見落とし</b>が増える（9回の攻撃に気づけない）</li></ul></div>
+  </div>
+  <ul style="margin-top:16px" class="tight">
+    <li>「<b>N 回以上</b>」に加えて「<b>M 分以内</b>」（時間の幅）も決める。幅を<b>長く</b>すると、<b>ある程度ゆっくりした</b>試行も見つかる</li>
+    <li>ただし<b>さらに遅い試行・送信元を分散した試行・共有 IP</b>（多人数が1つの IP）には<b>弱い</b>。ユーザー名の種類や成功後の動きなど、<b>別の手がかりと組み合わせる</b></li>
+    <li><b>ふだんのデータで試して</b>決め、運用しながら見直す。ハンズオンで設定を比べます</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>通知が多すぎると、なぜ困るか</h2>
+  <div class="flow">
+    <div class="box c"><b>通知が多い</b>誤報が大半</div><div class="arr">→</div>
+    <div class="box a"><b>慣れる</b>「どうせ誤報」</div><div class="arr">→</div>
+    <div class="box r"><b>見逃す</b>本物の通知に気づかない</div>
+  </div>
+  <ul class="tight">
+    <li>通知は<b>「誰が見て、見たら何をするか」</b>が決まっているものだけにする</li>
+    <li><b>重要度で分ける</b>（今すぐ対応／あとでまとめて確認／記録だけ）</li>
+    <li>通知の先は<b>チャット・メール・電話</b>など色々。<b>この回の練習では外へ送らず、画面に出すだけ</b></li>
+    <li>通知が来ない＝安全、ではない。<b>ログが止まっていないか</b>の監視も要る</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>保管・改ざん対策・保存期間</h2>
+  <div class="cols3" style="flex:none">
+    <div class="card k4"><h3>① 別の場所にも</h3><ul><li>サーバーの中だけだと、<b>侵入されて消される</b></li><li>別の保管先に<b>写しを送る</b></li></ul></div>
+    <div class="card k2"><h3>② 書き換えに気づく</h3><ul><li>前の行のハッシュを材料に<b>連鎖</b>させる</li><li><b>最後のハッシュ</b>と写しを、<b>あとから書き換えられない保存先</b>へ</li></ul></div>
+    <div class="card k3"><h3>③ 見られる人を絞る</h3><ul><li>ログ自体が<b>機密</b>になりうる</li><li>閲覧も記録する</li></ul></div>
+  </div>
+  <ul style="margin-top:16px" class="tight">
+    <li><b>限界</b>：鍵のないハッシュは、<b>書き換えられる人が後ろを計算し直せる</b>。末尾の削除に気づけないことも。<b>気づくだけで防げない</b></li>
+    <li><b>保存期間</b>：<b>全部に共通の日数はなく</b>、目的と守る決まり（法令・業界基準・契約）で決める。期限が来たら消す。<b>この講座は日数を決めません</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>ハンズオンの流れ（必須 約65分）</h2>
+  <table class="fl">
+    <tr><th style="width:44%">パート</th><th style="width:14%">時間</th><th>やること</th></tr>
+    <tr><td>準備と要点メモ</td><td>7分</td><td>入れ物を作って起動</td></tr>
+    <tr><td>1 練習アプリのログを読む</td><td>8分</td><td>5項目が読めるか確かめる</td></tr>
+    <tr><td>2 不審な動きを時系列に</td><td>18分</td><td>判断・時刻変換・並べて1文</td></tr>
+    <tr><td>3 残してはいけない情報を直す</td><td>12分</td><td>点検→直す→再点検</td></tr>
+    <tr><td>4 通知のしきい値</td><td>10分</td><td>3つの設定を比べる</td></tr>
+    <tr><td>演習・後片付け</td><td>7＋3分</td><td>選ぶ2問と1文</td></tr>
+  </table>
+  <p class="note" style="margin-top:12px">自分の言葉で書くのは<b>2か所</b>だけ。「余裕があれば」は宿題か次回の冒頭で。</p>
+</section>
+
+<section class="slide">
+  <h2>まとめ</h2>
+  <ul class="tight">
+    <li><b>残す</b>：いつ・誰が・どこから・何を・結果。<b>失敗も</b></li>
+    <li><b>残さない</b>：パスワード・セッション ID の全文・カード番号の全桁・URL の秘密。必要なら<b>加工</b>する</li>
+    <li><b>見つける</b>：失敗の連続・ふだんと違う時刻や送信元・403 の連続・そのあとの大きな動き。<b>時刻をそろえて並べる</b></li>
+    <li><b>知らせる</b>：しきい値は誤報と見落としの兼ね合い。<b>多すぎる通知は本物を隠す</b></li>
+    <li><b>保管</b>：別の場所に写し・書き換えに気づける・見る人を絞る・期限で消す</li>
+  </ul>
+  <div class="key"><p>次回（第11回）：脆弱性情報とパッチ。今日の手順書は<b>必須だけで約65分</b>です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>出典（確認日：2026-12-30）</h2>
+  <table style="font-size:19px">
+    <tr><th style="width:42%">資料</th><th>この回で使った所</th></tr>
+    <tr><td>OWASP Top 10:2025 A09</td><td>ログと通知の不備。失敗も記録する・改ざんされにくい記録</td></tr>
+    <tr><td>OWASP Logging Cheat Sheet</td><td>残す項目・入れてはいけないもの・時刻の同期・改ざんの検知</td></tr>
+    <tr><td>NIST SP 800-92（2006・確定版）</td><td>ログ管理の指針。改訂案 Rev.1 は 2023年10月公開の草案（新しい版は公式ページで確かめる）</td></tr>
+  </table>
+  <p class="note">ログの例の IP・名前はすべて架空（文書用の値）。保存期間の具体的な日数は載せていません（自分の分野の決まりを原文で調べる）。</p>
+</section>
+
+</div>
+<script src="assets/deck.js"></script>
+</body></html>

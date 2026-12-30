@@ -1,0 +1,11 @@
+reviews/
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.sqlite
+*.db
+__pycache__/
+*.pyc
+*.tmp

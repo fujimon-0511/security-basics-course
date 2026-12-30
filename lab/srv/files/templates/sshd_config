@@ -1,0 +1,13 @@
+# 練習用 sshd の設定（わざと弱い）。コンテナの中だけで動き、外からはつながらない
+Port 2222
+ListenAddress 127.0.0.1
+HostKey /work/etc/hostkey
+PidFile /work/run/sshd.pid
+AuthorizedKeysFile .ssh/authorized_keys
+UsePAM no
+StrictModes yes
+PubkeyAuthentication yes
+PermitRootLogin yes
+PasswordAuthentication yes
+PermitEmptyPasswords yes
+X11Forwarding yes

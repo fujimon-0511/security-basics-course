@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block body %}<h2>「{{ q }}」の検索結果</h2>
+{% if products %}<table><tr><th>商品</th><th>価格</th></tr>
+{% for p in products %}<tr><td><a href="/product/{{ p.id }}">{{ p.name }}</a></td><td>{{ p.price }} 円</td></tr>{% endfor %}</table>
+{% else %}<p>見つかりませんでした。</p>{% endif %}{% endblock %}

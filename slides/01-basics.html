@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>第1回 情報セキュリティとは</title>
+<link rel="stylesheet" href="assets/deck.css">
+<style>
+.mini{font-size:21px!important;line-height:1.5!important}
+.c1{background:#2f6fde}.c2{background:#2b8a3e}.c3{background:#e8590c}.c4{background:#7048e8}
+.stack .l1{background:#364fc7}.stack .l2{background:#1c7ed6}.stack .l3{background:#0b7285}.stack .l4{background:#2b8a3e}.stack .l5{background:#5c940d}
+.cols3 .card h3{margin-bottom:6px}
+.risk td{text-align:center}
+.r-h{background:#ffc9c9}.r-m{background:#ffe8a8}.r-l{background:#d3f9d8}
+</style></head>
+<body><div class="deck">
+
+<section class="slide title">
+  <span class="tag">情報セキュリティ基礎講座 ／ 第1回</span>
+  <h1>情報セキュリティとは<br>何を・何から・どう守るか</h1>
+  <p>機密性・完全性・可用性／リスク／多層防御／練習アプリの起動</p>
+</section>
+
+<section class="slide">
+  <h2>今日のゴール</h2>
+  <ul>
+    <li><b>機密性・完全性・可用性</b>を、例を挙げて説明できる</li>
+    <li><b>資産・脅威・脆弱性・リスク</b>の違いがわかる</li>
+    <li>リスクへの<b>4つの対応</b>と、<b>多層防御</b>の考え方がわかる</li>
+    <li>セキュリティが<b>開発・運用・保守・非機能要件</b>のどこで出てくるかがわかる</li>
+    <li>練習アプリを起動し、簡単な<b>リスク表</b>を作れる</li>
+  </ul>
+  <div class="key"><p>⚠️ 攻撃の練習は<b>自分の練習アプリだけ</b>。許可のない相手に試すと、不正アクセス禁止法などに触れるおそれがあります。</p></div>
+</section>
+
+<section class="slide">
+  <h2>情報セキュリティ ＝ 情報を守ること</h2>
+  <div class="cols">
+    <div><ul>
+      <li>守る対象は<b>情報</b>（データ）と、それを扱う<b>システム・人・手順</b></li>
+      <li>「絶対に破られない」はない。<b>被害を小さく、すぐ気づき、早く戻す</b>ことを目指す</li>
+      <li>特別な人だけの仕事ではなく、<b>作る人・動かす人・直す人</b>みんなの仕事</li></ul></div>
+    <div class="card"><h3>こんな「事故」は全部セキュリティ</h3>
+      <ul class="mini"><li>他人に顧客リストを見られた</li><li>注文金額を勝手に書き換えられた</li><li>サイトが止まり、買い物できない</li><li>メールを誤送信した（悪意がなくても）</li></ul></div>
+  </div>
+  <div class="key"><p>悪い人の攻撃だけでなく、<b>うっかりミスや故障</b>も守る対象です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>3つの要素：機密性・完全性・可用性（CIA）</h2>
+  <div class="cols3">
+    <div class="card"><h3>機密性</h3><p><b>見てよい人だけ</b>が見られる</p><p class="note">Confidentiality</p></div>
+    <div class="card"><h3>完全性</h3><p><b>正確で、欠けたり壊れたりしていない</b>（勝手に書き換えられない）</p><p class="note">Integrity</p></div>
+    <div class="card"><h3>可用性</h3><p><b>使いたいとき</b>に使える</p><p class="note">Availability</p></div>
+  </div>
+  <p style="margin-top:24px">この3つのうち<b>どれが一番大事か</b>は、システムによって違います。</p>
+  <ul>
+    <li>病院の診察記録 → 機密性と完全性</li>
+    <li>ネット通販のセール日 → 可用性</li>
+  </ul>
+  <p class="note">（規格 ISO/IEC 27000 では、真正性・責任追跡性などを加えることもあります）</p>
+</section>
+
+<section class="slide">
+  <h2>3要素が崩れるとどうなる？（まなびストアの例）</h2>
+  <table>
+    <tr><th style="width:16%">要素</th><th>崩れた状態</th><th style="width:36%">原因の例</th></tr>
+    <tr><td><b>機密性</b></td><td>他人の注文履歴・顧客のメールが見える</td><td>権限の確認がない</td></tr>
+    <tr><td><b>完全性</b></td><td>3800円の商品が1円で注文できる</td><td>画面から来た値を信用した</td></tr>
+    <tr><td><b>可用性</b></td><td>サイトにつながらず、注文できない</td><td>障害・過負荷・設定ミス</td></tr>
+  </table>
+  <div class="key"><p>この回のハンズオンで、3つとも<b>自分の手で</b>起こして確かめます。</p></div>
+</section>
+
+<section class="slide">
+  <h2>資産・脅威・脆弱性：4つの言葉</h2>
+  <div class="flow">
+    <div class="box hl"><b>脅威</b>害を与えうるもの<br>（攻撃者・ミス・故障）</div><span class="arr">→</span>
+    <div class="box hl"><b>脆弱性</b>つけ込まれる弱点<br>（作りの欠陥・設定ミス）</div><span class="arr">→</span>
+    <div class="box"><b>資産</b>守りたいもの<br>（顧客情報・売上・信用）</div><span class="arr">⇒</span>
+    <div class="box" style="border-color:#c92a2a"><b>リスク</b>被害が出る可能性</div>
+  </div>
+  <ul>
+    <li><b>資産</b>：データだけでなく、機能・サービス・<b>信用</b>も含む</li>
+    <li><b>脅威</b>：外部の攻撃者、内部の人の不正やミス、故障、災害</li>
+    <li><b>脆弱性</b>：脅威がつけ込める<b>弱点</b>。直せるのは<b>こちら側</b></li>
+    <li><b>リスク</b>：脅威が脆弱性を突いて資産に被害を出す<b>可能性</b></li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>リスクはどう考える？</h2>
+  <div class="cols">
+    <div class="card"><h3>考え方：掛け算で見る</h3>
+      <p style="font-size:26px"><b>リスク ＝ 脅威 × 脆弱性 × 資産</b></p>
+      <ul class="mini"><li>どれかが<b>ゼロに近ければ</b>リスクは小さい</li><li>守る価値がない資産なら、穴があっても被害は小さい</li><li>脅威は自分で消せない → <b>脆弱性を減らす</b>のが基本</li></ul>
+      <p class="note">※ 規格に出てくる式ではなく、考えを整理するための見方です。</p></div>
+    <div class="card"><h3>実務では「影響 × 起こりやすさ」</h3>
+      <table class="risk" style="font-size:18px">
+        <tr><th></th><th>起こりにくい</th><th>起こりやすい</th></tr>
+        <tr><th>影響 大</th><td class="r-m">中</td><td class="r-h">高</td></tr>
+        <tr><th>影響 小</th><td class="r-l">低</td><td class="r-m">中</td></tr>
+      </table>
+      <p class="mini">対応の優先順位をつけるために、<b>高いものから</b>対応します。</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>リスクへの4つの対応</h2>
+  <div class="cols">
+    <div class="card"><h3><span class="num c1">1</span>低減</h3><p>対策をして、リスクを小さくする（例：権限チェックを入れる）</p></div>
+    <div class="card"><h3><span class="num c2">2</span>回避</h3><p>リスクのある行為そのものをやめる（例：危険な機能は作らない）</p></div>
+    <div class="card"><h3><span class="num c3">3</span>移転（規格では共有）</h3><p>他者に任せる・保険に入る（例：決済を外部サービスへ）</p></div>
+    <div class="card"><h3><span class="num c4">4</span>受容（規格では保有）</h3><p>小さいので、理由を記録してそのまま受け入れる</p></div>
+  </div>
+  <div class="key"><p>移転しても責任は<b>ゼロにはなりません</b>。受容は「放置」ではなく、<b>誰がいつ決めたか記録する</b>ことが条件です。</p></div>
+</section>
+
+<section class="slide">
+  <h2>多層防御：1枚の壁に頼らない</h2>
+  <div class="stack">
+    <div class="l1"><b>① 入口</b>：ファイアウォール・公開する範囲を絞る</div>
+    <div class="l2"><b>② 認証</b>：本人かどうか確かめる（パスワード・MFA）</div>
+    <div class="l3"><b>③ 認可</b>：その人に許す操作だけ許す</div>
+    <div class="l4"><b>④ アプリ</b>：入力の検査・出力のエスケープ</div>
+    <div class="l5"><b>⑤ データ・監視</b>：暗号化・バックアップ・ログと通知</div>
+  </div>
+  <p style="margin-top:14px">どれか1つが破られても、<b>次の層で止める・気づく</b>。これが多層防御です。</p>
+</section>
+
+<section class="slide">
+  <h2>多層防御の例：管理画面（/admin）を守る</h2>
+  <table>
+    <tr><th style="width:24%">層</th><th>対策の例</th></tr>
+    <tr><td>① 入口</td><td>管理画面は社内ネットワークからだけ開けるようにする</td></tr>
+    <tr><td>② 認証</td><td>ログイン必須にして、MFA（多要素認証）を付ける</td></tr>
+    <tr><td>③ 認可</td><td>管理者の役割（role）の人だけ許可する</td></tr>
+    <tr><td>④ アプリ</td><td>管理画面の入力を検査し、画面の出力をエスケープする</td></tr>
+    <tr><td>⑤ データ・監視</td><td>データを暗号化・バックアップし、アクセスを記録して不審なら通知する</td></tr>
+  </table>
+  <div class="key"><p>まなびストアは<b>どの層もない</b>状態。ハンズオンで、誰でも開けることを確かめます。</p></div>
+</section>
+
+<section class="slide">
+  <h2>セキュリティはいつ出てくる？ 4つの場面</h2>
+  <div class="cols">
+    <div class="card"><h3>非機能要件（決める）</h3><p>どこまで守るかを<b>最初に決める</b>。認証方式・ログ・目標の止まってよい時間</p></div>
+    <div class="card"><h3>開発（作る）</h3><p>安全なコードを書く。レビュー・テスト・ライブラリ選定・秘密情報の管理</p></div>
+    <div class="card"><h3>運用（動かす）</h3><p>サーバー設定・権限・ログ監視・バックアップ・アカウント管理</p></div>
+    <div class="card"><h3>保守（直し続ける）</h3><p>脆弱性情報の確認・パッチ適用・サポート終了への対応・事故対応</p></div>
+  </div>
+  <div class="key"><p>「完成してから付ける」のではなく、<b>最初から最後まで</b>つきあうものです。</p></div>
+</section>
+
+<section class="slide">
+  <h2>開発の流れとセキュリティ</h2>
+  <div class="flow">
+    <div class="box"><b>要件</b>何を守る？</div><span class="arr">→</span>
+    <div class="box"><b>設計</b>脅威を洗い出す</div><span class="arr">→</span>
+    <div class="box"><b>開発</b>安全に書く</div><span class="arr">→</span>
+    <div class="box"><b>テスト</b>診断する</div><span class="arr">→</span>
+    <div class="box"><b>運用</b>見守る</div><span class="arr">→</span>
+    <div class="box"><b>保守</b>直し続ける</div>
+  </div>
+  <ul>
+    <li><b>一般に、上流ほど安く直せると言われます</b>：要件・設計で決めれば、作り直しが少ない</li>
+    <li>下流（運用・保守）は<b>見つけて、直して、戻す</b>の力が大事</li>
+    <li>全部を一人でやらなくてよい。<b>どの段階の人が何をするか</b>を知っておく</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <h2>非機能要件とセキュリティ</h2>
+  <ul>
+    <li><b>機能要件</b>：システムが「何をするか」（商品を注文できる）</li>
+    <li><b>非機能要件</b>：機能以外の「品質」（速さ・止まりにくさ・<b>安全さ</b>）</li>
+    <li>IPA の「非機能要求グレード」は、非機能要件を6つの大項目に整理した資料。<b>セキュリティもその1つ</b>（大項目の名前は第4回で IPA 資料により確認）</li>
+  </ul>
+  <table style="margin-top:8px">
+    <tr><th style="width:30%">非機能の例</th><th>セキュリティとの関係</th></tr>
+    <tr><td>可用性</td><td>3要素の「可用性」そのもの。止まってよい時間を決める</td></tr>
+    <tr><td>運用・保守性</td><td>ログ、バックアップ、パッチ適用の手順</td></tr>
+    <tr><td>セキュリティ</td><td>認証・認可、暗号化、不正の検知・追跡</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>講座の全体図（全12回）</h2>
+  <table style="font-size:18px">
+    <tr><th style="width:18%">場面</th><th>回</th><th style="width:48%">内容</th></tr>
+    <tr><td>基礎</td><td>1〜3</td><td>考え方（今回）／攻撃と事故の事例／暗号・認証・セッション</td></tr>
+    <tr><td>非機能・設計</td><td>4〜5</td><td>要件の決め方／脅威の洗い出し</td></tr>
+    <tr><td>開発</td><td>6〜8</td><td>インジェクション・XSS／CSRF・認可不備／レビュー・診断・依存ライブラリ</td></tr>
+    <tr><td>運用</td><td>9〜10</td><td>サーバー・クラウドの守り方／ログと監視</td></tr>
+    <tr><td>保守</td><td>11〜12</td><td>脆弱性情報とパッチ／事故対応・総合演習</td></tr>
+  </table>
+  <p class="note" style="margin-top:12px">各回：スライド → ハンズオン（練習アプリ）→ 演習・解答。</p>
+</section>
+
+<section class="slide">
+  <h2>練習アプリ「まなびストア」</h2>
+  <div class="cols">
+    <div><ul>
+      <li>架空の小さな通販サイト（Flask + SQLite、Docker）</li>
+      <li>商品一覧・検索・ログイン・注文・レビュー・注文履歴・管理画面</li>
+      <li>教材のため、<b>わざと弱点</b>を入れている</li>
+      <li>第6・7回で「弱い版 → 直した版」を比べる</li></ul></div>
+    <div class="card"><h3>安全のために</h3>
+      <ul class="mini"><li>自分のPCの <code>127.0.0.1</code> だけで公開</li><li>データ・パスワードはすべて<b>架空のダミー</b></li><li>終わったら <code>./labctl.sh stop</code></li><li>インターネットに<b>公開しない</b></li></ul></div>
+  </div>
+<pre>cd security-course/lab
+./labctl.sh start   <span class="c"># → http://localhost:8871</span>
+./labctl.sh check</pre>
+</section>
+
+<section class="slide">
+  <h2>ハンズオンの流れ（約85分）</h2>
+  <div class="flow">
+    <div class="box"><b>① 触る</b>起動して画面を操作</div><span class="arr">→</span>
+    <div class="box"><b>② 資産</b>書き出す</div><span class="arr">→</span>
+    <div class="box"><b>③ 体験</b>3要素を崩す</div><span class="arr">→</span>
+    <div class="box"><b>④ 表にする</b>リスク表</div>
+  </div>
+  <ul>
+    <li>③ では、<b>ログインなしで管理画面</b>／<b>他人の注文</b>／<b>価格を1円に</b>／<b>表示の書き換え</b>／<b>サイト停止</b>を確かめる</li>
+    <li>起きることは手順書に書いてあります。<b>「なぜ起きたか」</b>を考えながら進めましょう</li>
+  </ul>
+  <div class="key"><p>約束：試すのは<b>自分の練習アプリだけ</b>。終わったら <code>reset</code> → <code>stop</code>。</p></div>
+</section>
+
+<section class="slide">
+  <h2>まとめ</h2>
+  <ul>
+    <li><b>機密性・完全性・可用性</b>：見てよい人だけ／正しいまま／使いたいとき使える</li>
+    <li><b>資産・脅威・脆弱性</b>がそろうとリスクになる。直せるのは主に<b>脆弱性</b></li>
+    <li>対応は<b>低減・回避・移転・受容</b>。優先順位は「影響 × 起こりやすさ」</li>
+    <li><b>多層防御</b>：1つが破られても次で止める</li>
+    <li>セキュリティは<b>要件から保守まで</b>ずっと続く</li>
+  </ul>
+  <p class="note">出典：ISO/IEC 27000:2018（JIS Q 27000:2019）の考え方を要約（詳しくは規格の原文で）、ISO/IEC 27005（リスク対応の用語。詳しくは原文で）、IPA「非機能要求グレード」紹介ページ（https://www.ipa.go.jp/archive/digital/iot-en-ci/jyouryuu/hikinou/ent03-b.html 、確認日 2026-12-29）。</p>
+</section>
+
+</div><script src="assets/deck.js"></script></body></html>

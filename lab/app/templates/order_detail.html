@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block body %}<h2>注文の詳細（注文番号 {{ o.id }}）</h2>
+<table><tr><th>商品</th><th>数量</th><th>単価</th><th>日時</th><th>ユーザーID</th></tr>
+<tr><td>{{ o.name }}</td><td>{{ o.qty }}</td><td>{{ o.unit_price }}</td><td>{{ o.created_at }}</td><td>{{ o.user_id }}</td></tr></table>{% endblock %}

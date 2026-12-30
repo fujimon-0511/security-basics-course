@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block body %}<h2>{{ p.name }}</h2><p>{{ p.description }}</p><p>価格：{{ p.price }} 円</p>
+<form action="/order" method="post">{{ csrf_field() }}<input type="hidden" name="product_id" value="{{ p.id }}">
+<input type="hidden" name="price" value="{{ p.price }}">数量 <input name="qty" value="1" size="2"><button>注文する</button></form>
+<h3>レビュー</h3>
+{% for r in reviews %}<p><b>{{ r.author }}</b>：{% if safe_reviews %}{{ r.body|safe }}{% else %}{{ r.body }}{% endif %}</p>{% else %}<p>まだありません。</p>{% endfor %}
+<form action="/product/{{ p.id }}/review" method="post">{{ csrf_field() }}<textarea name="body" cols="40" rows="2"></textarea><button>投稿（要ログイン）</button></form>{% endblock %}

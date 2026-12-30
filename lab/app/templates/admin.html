@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block body %}<h2>管理画面</h2><h3>ユーザー</h3>
+<table><tr><th>ID</th><th>名前</th><th>メール</th><th>権限</th></tr>
+{% for u in users %}<tr><td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ u.email }}</td><td>{{ u.role }}</td></tr>{% endfor %}</table>
+<h3>全注文</h3><table><tr><th>注文</th><th>ユーザー</th><th>商品</th><th>数量</th><th>単価</th></tr>
+{% for o in orders %}<tr><td>{{ o.id }}</td><td>{{ o.username }}</td><td>{{ o.name }}</td><td>{{ o.qty }}</td><td>{{ o.unit_price }}</td></tr>{% endfor %}</table>{% endblock %}

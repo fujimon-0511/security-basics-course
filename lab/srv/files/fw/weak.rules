@@ -1,0 +1,10 @@
+# 練習用の架空の規則（iptables-save 形式）。適用はしない・読むだけ
+*filter
+:INPUT ACCEPT [0:0]
+:FORWARD ACCEPT [0:0]
+:OUTPUT ACCEPT [0:0]
+-A INPUT -p tcp --dport 22 -j ACCEPT
+-A INPUT -p tcp --dport 443 -j ACCEPT
+-A INPUT -p tcp --dport 3306 -j ACCEPT
+-A INPUT -p tcp --dport 9000 -j ACCEPT
+COMMIT

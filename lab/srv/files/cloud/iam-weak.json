@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadReports",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject"],
+      "Resource": ["arn:aws:s3:::example-manabi-reports/*"]
+    },
+    {
+      "Sid": "DevStorage",
+      "Effect": "Allow",
+      "Action": ["s3:*"],
+      "Resource": ["*"]
+    },
+    {
+      "Sid": "DevAccounts",
+      "Effect": "Allow",
+      "Action": ["iam:*"],
+      "Resource": ["arn:aws:iam::123456789012:*"]
+    }
+  ]
+}

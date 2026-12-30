@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block body %}<h2>ファイルのアップロード（練習用）</h2>
+<form method="post" action="/upload" enctype="multipart/form-data">{{ csrf_field() }}<input type="file" name="file"><button>送る</button></form>{% endblock %}
